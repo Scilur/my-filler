@@ -1,0 +1,14 @@
+{
+  "manifest_version": 3,
+  "name": "URL Auto-Filler",
+  "version": "1.0",
+  "description": "Fills text fields with saved data specific to the current URL.",
+  "permissions": [
+    "activeTab",
+    "storage",
+    "scripting"
+  ],
+  "action": {
+    "default_popup": "popup.html"
+  }
+}
