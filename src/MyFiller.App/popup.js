@@ -1,3 +1,50 @@
+const LOGIN_PAGE_ACCOUNT = "LOGIN_PAGE_ACCOUNT";
+
+$(document).ready(async function() {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!!tab?.url) {
+    document.getElementById('current-url').innerText = tab.url;
+  }
+});
+
+
+document.getElementById('sendDataBtn').addEventListener('click', async () => {
+  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+  if (!tab?.id || !tab?.url) return;
+
+  const data = {"username": "dreznik@input1.com", "password": "Access11"};
+  await chrome.storage.local.set({ [LOGIN_PAGE_ACCOUNT]: data });
+  document.getElementById('status').innerText = "Data saved!";
+  // ------------------------------
+
+  // 2. Fetch data from storage for this specific website domain
+  chrome.storage.local.get([LOGIN_PAGE_ACCOUNT], (result) => {
+    console.log("Retrieved result: ", result);
+
+    const dataToFill = result[LOGIN_PAGE_ACCOUNT];
+    console.log("Retrieved data for autofill:", dataToFill);
+
+    if (!dataToFill) {
+      document.getElementById('status').innerText = "No data found.";
+      return;
+    }
+
+    // 3. Send a message containing the data directly to content.js running inside the tab
+    chrome.tabs.sendMessage(tab.id, { action: "FILL_FORM_BEGIN", payload: dataToFill }, (response) => {
+      // Handle potential response or check for errors (e.g. if page hasn't finished loading)
+      if (chrome.runtime.lastError) {
+        document.getElementById('status').innerText = "Error: Refresh the page.";
+      } else {
+        document.getElementById('status').innerText = response?.status || "Done!";
+      }
+    });
+  });
+});
+
+
+
+
+
 // Helper to get the domain or full URL as a storage key
 function getUrlKey(url) {
   try {
