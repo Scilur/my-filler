@@ -1,13 +1,17 @@
 const LOGIN_PAGE_ACCOUNT = "LOGIN_PAGE_ACCOUNT";
 const MAIN_PAGE_ACCOUNT = "MAIN_PAGE_ACCOUNT";
 
-$(document).ready(async function() {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (!!tab?.url) {
-    document.getElementById('current-url').innerText = tab.url;
-  }
-
+$(document).ready(function() {
   $("#divSetValuess").hide();
+
+  requestAnimationFrame(() => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const [tab] = tabs || [];
+      if (!!tab?.url) {
+        document.getElementById('current-url').textContent = tab.url;
+      }
+    });
+  });
 
   $("#btnSetValues").on("click", function(e) {
     e.preventDefault();
@@ -58,7 +62,7 @@ $(document).ready(async function() {
     $("#divSetValuess").hide();
   });
 
-  $("#btnRemoveField").on("click", function(e) {
+  $("#fieldsContainer").on("click", ".btn-remove-field", function(e) {
     e.preventDefault();
     $(this).closest(".frm-field").remove();
   });
