@@ -100,10 +100,10 @@ $(document).ready(async function() {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id || !tab?.url) return;
 
-    chrome.storage.local.get([LOGIN_MAIN_ACCOUNT], (result) => {
+    chrome.storage.local.get([MAIN_PAGE_ACCOUNT], (result) => {
       console.log("Retrieved result: ", result);
 
-      const dataToFill = result[LOGIN_MAIN_ACCOUNT];
+      const dataToFill = result[MAIN_PAGE_ACCOUNT];
       console.log("Retrieved data for autofill:", dataToFill);
 
       if (!dataToFill) {
