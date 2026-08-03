@@ -2,94 +2,7 @@
 <html>
 <head>
   <meta charset="utf-8">
-  <style>
-    * { box-sizing: border-box; }
-    body { width: 500px; font-family: Arial, sans-serif; padding: 10px; margin: 0; }
-    button { width: 100%; padding: 8px; margin-bottom: 6px; background-color: #007bff; color: white; border: none; border-radius: 4px; cursor: pointer; }
-    button:hover { background-color: #0056b3; }
-    .info { font-size: 11px; color: #555; text-align: center; }
-    .separator-s { height: 10px; }
-    .href-button { display: block; padding: 8px; color: #28a745; text-decoration: none; }
-    .top-hr { border-top: 1px solid #ccc; }
-    #divSetValuess { padding-top: 10px; }
-    .form-textbox { width: 100px; padding: 6px; margin-bottom: 6px; }
-    .field-row { margin-bottom: 8px; }
-    .frm-field {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      width: 100%;
-      flex-wrap: nowrap;
-      margin-left: 0;
-      padding-left: 0;
-    }
-    .frm-field .form-textbox:last-of-type {
-      flex: 1 1 auto;
-      width: auto;
-      min-width: 0;
-    }
-    .href-button-circle {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      text-decoration: none;
-      font-size: 20px;
-      line-height: 1;
-      font-weight: 700;
-      margin: 0 0 6px 0;
-      padding: 0;
-      line-height: 1;
-      vertical-align: middle;
-    }
-
-    #btnRemoveField {
-      margin-left: 0;
-      margin-right: 0;
-      padding: 0;
-    }
-    .green-circle {
-      background-color: #28a745;
-      color: #fff;
-    }
-    .green-circle:hover {
-      background-color: #218838;
-    }
-    .yellow-circle {
-      background-color: #ffc107;
-      color: #212529;
-    }
-    .yellow-circle:hover {
-      background-color: #e0a800;
-    }
-    .orange-circle {
-      background-color: #fd7e14;
-      color: #fff;
-    }
-    .orange-circle:hover {
-      background-color: #e95420;
-    }
-    .action-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-top: 8px;
-    }
-    .action-buttons {
-      display: flex;
-      gap: 6px;
-      margin-left: auto;
-    }
-    .red-circle {
-      background-color: #dc3545;
-      color: #fff;
-    }
-    .red-circle:hover {
-      background-color: #c82333;
-    }
-  </style>
+  <link rel="stylesheet" href="style.css">
 </head>
 <body>
   <div id="current-url" class="info"></div>
@@ -109,8 +22,11 @@
 
   <div class="separator-s top-hr"></div>
   <div id="status">Ready</div>
+  
   <div class="separator-s"></div>
-  <button id="sendDataBtn">Fill Login Form</button>
+  <div id="current-url" class="info">Quick Actions:</div>
+  <button id="btnSendLoginData">Fill Login Form</button>
+  <button id="btnSendStoredData">Fill Page from Stored Data</button>
   <div class="separator-s"></div>
 
   
