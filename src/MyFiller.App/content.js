@@ -18,7 +18,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     values.forEach((item) => {
       const { selector, value } = item;
-      $(selector).$val(value);
+      $(selector).val(value);
     });
 
     sendResponse({ status: "Success!" });
