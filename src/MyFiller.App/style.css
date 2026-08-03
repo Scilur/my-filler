@@ -39,7 +39,7 @@ button:hover {
     display: inline-flex; 
     align-items: center; 
     justify-content: center; 
-    width: 72px; 
+    width: auto; 
     height: 24px; 
     padding: 0 10px; 
     color: #28a745; 
