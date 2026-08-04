@@ -5,29 +5,31 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div id="current-url" class="info"></div>
-  
-  <div class="separator-s top-hr"></div>
+  <!-- <div id="current-url" class="info"></div>
+  <div class="separator-s top-hr"></div> -->
+
   <a href="#" id="btnSetValues" class="href-button">Set Values</a>
-  <div id="divSetValuess" class="top-hr">
+  <a href="#" id="btnSetValuesCancel" class="href-button">Cancel</a>
+  <div id="divSetValuess">
+    <div class="separator-s top-hr"></div>
     <div id="fieldsContainer"></div>
     <div class="action-row">
       <a href="#" id="btnAddField" class="href-button-circle green-circle">Add Field</a>
+      <a href="#" id="btnSaveValues" class="href-button-circle blue-circle">Save</a>
       <div class="action-buttons">
+        <a href="#" id="btnClearValues" class="href-button-circle yellow-circle">Clear</a>
         <a href="#" id="btnCancelValues" class="href-button-circle orange-circle">Cancel</a>
-        <a href="#" id="btnSaveValues" class="href-button-circle yellow-circle">Save</a>
       </div>
     </div>
   </div>
 
   <div class="separator-s top-hr"></div>
+  <div class="info">Quick Actions:</div>
+  <!-- <button id="btnSendLoginData">Fill Login Form</button> -->
+  <button id="btnSendStoredData">Run Page Action</button>
+
+  <div class="separator-s top-hr"></div>
   <div id="status">Ready</div>
-  
-  <div class="separator-s"></div>
-  <div id="current-url" class="info">Quick Actions:</div>
-  <button id="btnSendLoginData">Fill Login Form</button>
-  <button id="btnSendStoredData">Fill Page from Stored Data</button>
-  <div class="separator-s"></div>
 
   
   <div id="fieldTemplate" hidden>

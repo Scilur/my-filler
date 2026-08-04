@@ -53,10 +53,6 @@ button:hover {
     border-top: 1px solid #ccc; 
 }
 
-#divSetValuess { 
-    padding-top: 10px; 
-}
-
 .form-textbox { 
     width: 100px; 
     padding: 6px; 
@@ -113,6 +109,15 @@ button:hover {
     background-color: #218838;
 }
 
+.blue-circle {
+    background-color: #17a2b8;
+    color: #fff;
+}
+
+.blue-circle:hover {
+    background-color: #138496;
+}
+
 .yellow-circle {
     background-color: #ffc107;
     color: #212529;
@@ -136,6 +141,7 @@ button:hover {
     align-items: center;
     justify-content: space-between;
     margin-top: 8px;
+    column-gap: 6px;
 }
 
 .action-buttons {

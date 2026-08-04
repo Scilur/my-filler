@@ -3,14 +3,15 @@ const MAIN_PAGE_ACCOUNT = "MAIN_PAGE_ACCOUNT";
 
 $(document).ready(function() {
   $("#divSetValuess").hide();
+  $("#btnSetValuesCancel").hide();
 
   requestAnimationFrame(() => {
-    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-      const [tab] = tabs || [];
-      if (!!tab?.url) {
-        document.getElementById('current-url').textContent = tab.url;
-      }
-    });
+    // chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+    //   const [tab] = tabs || [];
+    //   if (!!tab?.url) {
+    //     document.getElementById('current-url').textContent = tab.url;
+    //   }
+    // });
   });
 
   $("#btnSetValues").on("click", function(e) {
@@ -53,6 +54,21 @@ $(document).ready(function() {
     });
 
     $("#divSetValuess").show();
+    $("#btnSetValuesCancel").show();
+    $("#btnSetValues").hide();
+  });
+
+  $("#btnSetValuesCancel").on("click", function(e) {
+    e.preventDefault();
+    $("#fieldsContainer").empty();
+    $("#divSetValuess").hide();
+    $("#btnSetValuesCancel").hide();
+    $("#btnSetValues").show();
+  });
+
+  $("#btnClearValues").on("click", function(e) {
+    e.preventDefault();
+    $("#fieldsContainer").empty();
   });
 
   $("#btnAddField").on("click", function(e) {
@@ -91,12 +107,17 @@ $(document).ready(function() {
     $("#fieldsContainer").empty();
 
     $("#divSetValuess").hide();
+
+    $("#btnSetValuesCancel").hide();
+    $("#btnSetValues").show();
   });
 
   $("#btnCancelValues").on("click", async function(e) {
     e.preventDefault();
     $("#fieldsContainer").empty();
     $("#divSetValuess").hide();
+    $("#btnSetValuesCancel").hide();
+    $("#btnSetValues").show();
   });
 
   $("#fieldsContainer").on("click", ".btn-remove-field", function(e) {
