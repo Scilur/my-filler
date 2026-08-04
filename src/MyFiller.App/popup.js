@@ -15,6 +15,43 @@ $(document).ready(function() {
 
   $("#btnSetValues").on("click", function(e) {
     e.preventDefault();
+
+    $("#fieldsContainer").empty();
+
+    chrome.storage.local.get([MAIN_PAGE_ACCOUNT], (result) => {
+      console.log("Retrieved result: ", result);
+
+      const dataToFill = result[MAIN_PAGE_ACCOUNT];
+      console.log("Retrieved data for autofill:", dataToFill);
+
+      if (!!dataToFill) {
+        var values = dataToFill?.values;
+        if (!!values && Array.isArray(values)) {
+          values.forEach((item) => {
+            const { selector, value } = item;
+            const template = document.getElementById("fieldTemplate");
+            const fieldsContainer = document.getElementById("fieldsContainer");
+
+            if (!!template && !!fieldsContainer) {
+              const clone = template.firstElementChild.cloneNode(true);
+              const fieldSelector = clone.querySelector("#fieldSelector");
+              const fieldValue = clone.querySelector("#fieldValue");
+
+              if (fieldSelector) {
+                fieldSelector.value = selector || "";
+              }
+
+              if (fieldValue) {
+                fieldValue.value = value || "";
+              }
+
+              fieldsContainer.appendChild(clone);
+            }
+          });
+        }
+      }
+    });
+
     $("#divSetValuess").show();
   });
 
