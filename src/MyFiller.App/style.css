@@ -3,7 +3,7 @@
 }
 
 body {
-    width: 500px; 
+    width: 650px; 
     font-family: Arial, 
     sans-serif; 
     padding: 10px; 
@@ -53,11 +53,11 @@ button:hover {
     border-top: 1px solid #ccc; 
 }
 
-.form-textbox { 
+/* .form-textbox { 
     width: 100px; 
     padding: 6px; 
     margin-bottom: 6px; 
-}
+} */
 
 .field-row { 
     margin-bottom: 8px; 
@@ -71,6 +71,7 @@ button:hover {
     flex-wrap: nowrap;
     margin-left: 0;
     padding-left: 0;
+    padding-bottom: 10px;
 }
 .frm-field .form-textbox:last-of-type {
     flex: 1 1 auto;
@@ -157,4 +158,9 @@ button:hover {
 
 .red-circle:hover {
     background-color: #c82333;
+}
+
+.fixed-150 {
+    width: 150px;
+    align-content: left;
 }
