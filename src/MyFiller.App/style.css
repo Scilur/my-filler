@@ -151,6 +151,16 @@ button:hover {
     margin-left: auto;
 }
 
+#tableAll .tabulator-cell {
+    overflow: visible;
+}
+
+#tableAll .tabulator-cell button {
+    width: auto;
+    padding: 3px 8px;
+    margin: 2px 4px 2px 0;
+}
+
 .red-circle {
     background-color: #dc3545;
     color: #fff;

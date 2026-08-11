@@ -3,26 +3,6 @@ const MAIN_PAGE_ACCOUNT = "MAIN_PAGE_ACCOUNT";
 
 let currentUrl = null;
 
-function urlWithoutProtocol(url) {
-  return url.replace(/^[a-zA-Z][a-zA-Z\d+.-]*:\/\//, "");
-}
-
-function getFullUrl(url) {
-  return urlWithoutProtocol(url);
-}
-
-function getUrlOnly(url) {
-  const parsedUrl = new URL(url);
-  const hostPart = parsedUrl.host || parsedUrl.hostname || "";
-  return `${hostPart}${parsedUrl.pathname}`;
-}
-
-function getDomainOnly(url) {
-  const parsedUrl = new URL(url);
-  const hostPart = parsedUrl.host || parsedUrl.hostname || "";
-  return hostPart;
-}
-
 function updatePathSelectorLabel() {
   const selectedValue = $('input[name="pageSelector"]:checked').val() || "full-url";
   const labelElement = document.getElementById("lblPathSelector");
@@ -36,34 +16,21 @@ function updatePathSelectorLabel() {
     return;
   }
 
-  try {
-    switch (selectedValue) {
-      case "full-url":
-        labelElement.textContent = getFullUrl(currentUrl);
-        break;
-      case "url-only":
-        labelElement.textContent = getUrlOnly(currentUrl);
-        break;
-      case "domain-only":
-        labelElement.textContent = getDomainOnly(currentUrl);
-        break;
-      default:
-        labelElement.textContent = urlWithoutProtocol(currentUrl);
-        break;
-    }
-  } catch (error) {
-    labelElement.textContent = urlWithoutProtocol(currentUrl);
-  }
+  labelElement.textContent = buildPathSelector(currentUrl, selectedValue);
 }
 
 $(document).ready(function() {
   $("#divSetValuess").hide();
   $("#btnSetValuesCancel").hide();
+
+  $("#divShowAll").hide();
+  $("#btnShowAllCancel").hide();
+
   updatePathSelectorLabel();
 
 
-  requestAnimationFrame(() => {
-  });
+  // requestAnimationFrame(() => {
+  // });
 
 
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
@@ -81,13 +48,39 @@ $(document).ready(function() {
   $("#btnSetValues").on("click", function(e) {
     e.preventDefault();
 
+    $("#pageSetDetails").hide();
+
+    $("#txtSetName").val("");
+    $("#chbxIsFavorite").prop("checked", false);
     $("#fieldsContainer").empty();
 
     chrome.storage.local.get([MAIN_PAGE_ACCOUNT], (result) => {
-      const dataToFill = result[MAIN_PAGE_ACCOUNT];
+      const fullData = result[MAIN_PAGE_ACCOUNT];
+
+      let dataToFill = null;
+      const urlTypes = ["full-url", "url-only", "domain-only"];
+      if (!!fullData && Array.isArray(fullData)) {
+        for (const urlType of urlTypes) {
+          const matchingData = fullData?.filter(item => buildPathSelector(item.pageUrl, item.pageSelector) === buildPathSelector(currentUrl, urlType));
+          if (!!matchingData) {
+            dataToFill = matchingData[0];
+            break;
+          }
+        }
+      }
 
       if (!!dataToFill) {
-        var values = dataToFill?.values;
+        $("#txtSetName").val(dataToFill.name || "");
+        $("#chbxIsFavorite").prop("checked", Boolean(dataToFill.isFavorite));
+
+        const selectedPageSelector = dataToFill.pageSelector || "full-url";
+        const radioToCheck = $(`input[name='pageSelector'][value='${selectedPageSelector}']`);
+        if (radioToCheck.length > 0) {
+          radioToCheck.prop("checked", true);
+          updatePathSelectorLabel();
+        }
+
+        const values = dataToFill?.values;
         if (!!values && Array.isArray(values)) {
           values.forEach((item) => {
             const { selector, value } = item;
@@ -111,6 +104,8 @@ $(document).ready(function() {
             }
           });
         }
+
+        $("#pageSetDetails").show();
       }
     });
 
@@ -150,7 +145,13 @@ $(document).ready(function() {
   $("#btnSaveValues").on("click", async function(e) {
     e.preventDefault();
 
+    $("#status").text("Page data is saving...");
+
     var pageData = {
+      isFavorite: $("#chbxIsFavorite").is(":checked"),
+      name: $("#txtSetName").val() || "",
+      pageSelector: $('input[name="pageSelector"]:checked').val() || "full-url",
+      pageUrl: currentUrl || "",
       values: []
     };
     $("#fieldsContainer").find(".frm-field").each(function() {
@@ -159,18 +160,25 @@ $(document).ready(function() {
       pageData.values.push({ selector: fieldSelector, value: fieldValue });
     });
 
-    //$("#status").text(JSON.stringify(pageData));
-    $("#status").text("Page data is saving...");
-    chrome.storage.local.set({ [MAIN_PAGE_ACCOUNT]: pageData }, function() {
-      $("#status").text("Page data saved successfully.");
+    chrome.storage.local.get([MAIN_PAGE_ACCOUNT], (result) => {
+      const storedValue = result[MAIN_PAGE_ACCOUNT];
+      let fullData = Array.isArray(storedValue) ? storedValue : [];
+
+      fullData = fullData.filter(item => buildPathSelector(item.pageUrl, item.pageSelector) !== buildPathSelector(pageData.pageUrl, pageData.pageSelector));
+      fullData.push(pageData);
+
+      chrome.storage.local.set({ [MAIN_PAGE_ACCOUNT]: fullData }, function() {
+        $("#status").text("Page data saved successfully.");
+
+        $("#fieldsContainer").empty();
+
+        $("#divSetValuess").hide();
+
+        $("#btnSetValuesCancel").hide();
+        $("#btnSetValues").show();
+      });
     });
 
-    $("#fieldsContainer").empty();
-
-    $("#divSetValuess").hide();
-
-    $("#btnSetValuesCancel").hide();
-    $("#btnSetValues").show();
   });
 
   $("#btnCancelValues").on("click", async function(e) {
@@ -245,5 +253,160 @@ $(document).ready(function() {
     });
   });
 
+
+
+  $("#btnShowAll").on("click", function(e) {
+    e.preventDefault();
+    $(this).hide();
+    $("#btnShowAllCancel").show();
+    $("#divShowAll").show();
+
+    chrome.storage.local.get([MAIN_PAGE_ACCOUNT], (result) => {
+      const fullData = result[MAIN_PAGE_ACCOUNT];
+
+      if (!!fullData && Array.isArray(fullData)) {
+        const all = fullData.map(item => ({
+          id: item.id,
+          name: item.name || "",
+          isFavorite: (item.isFavorite || false) ? "Yes" : "No", 
+          data: item
+        }));
+
+        tableShowAll = new Tabulator("#tableAll", {
+          data: all,
+          layout: "fitColumns",
+          columns: [
+            { 
+              title: "Name", 
+              field: "name",
+              resizable:true },
+            { 
+              title: "Pinned", 
+              field: "isFavorite",
+              width: 70,
+              resizable:false },
+            {
+              title: "Action",
+              width: 120,
+              resizable:false,
+              formatter: function (cell, formatterParams, onRendered) {
+                const rowData = cell.getRow().getData();
+                // const items = rowData.tags || [];
+                // const firstItem = items[0];
+                // const currentRow = cell.getRow().getData();
+                // const currentValue = currentRow.someArrayField[index];
+
+                let buttons = ``;
+                buttons += `<button class="btn btn-sm btn-primary btn-edit"   title="Edit"  ><i class="bi bi-pencil-square"></i></button>`;
+                if (!rowData.isFavorite || rowData.isFavorite === "No") {
+                  buttons += `<button class="btn btn-sm btn-warning btn-pin"    title="Pin"   ><i class="bi bi-pin-angle-fill"></i></button>`;
+                }
+                if (rowData.isFavorite && rowData.isFavorite === "Yes") {
+                  buttons += `<button class="btn btn-sm btn-warning btn-unpin"  title="UnPin" ><i class="bi bi-pin-angle"></i></button>`;
+                }
+                buttons += `<button class="btn btn-sm btn-danger  btn-delete" title="Delete"><i class="bi bi-trash"></i></button>`;
+                return buttons; 
+              },
+              cellClick: function (e, cell) {
+                const row = cell.getRow();
+                const item = row.getData();
+                const data = item.data;
+
+                if ($(e.target.closest("button")).hasClass("btn-edit")) {
+                  console.log("Edit", data);
+                }
+
+                if ($(e.target.closest("button")).hasClass("btn-pin")) {
+                  console.log("Pin", data);
+                  pinPageSet(data);
+                }
+
+                if ($(e.target.closest("button")).hasClass("btn-unpin")) {
+                  console.log("UnPin", data);
+                  unpinPageSet(data);
+                }
+
+                if ($(e.target.closest("button")).hasClass("btn-delete")) {
+                  console.log("Delete", data);
+                }
+              }
+            }
+          ]
+        });
+      }
+    });
+
+  });
+
+  $("#btnShowAllCancel").on("click", function(e) {
+    e.preventDefault();
+    $(this).hide();
+    $("#btnShowAll").show();
+    $("#divShowAll").hide();
+
+  });
+
 });
 
+
+let tableShowAll = null;
+
+function pinPageSet(pageSet) {
+  chrome.storage.local.get([MAIN_PAGE_ACCOUNT], (result) => {
+    const fullData = result[MAIN_PAGE_ACCOUNT];
+
+    if (!!fullData && Array.isArray(fullData)) {
+      const index = fullData.findIndex(item => item.id === pageSet.id);
+      if (index !== -1) {
+        fullData[index].isFavorite = true; // !fullData[index].isFavorite;
+        chrome.storage.local.set({ [MAIN_PAGE_ACCOUNT]: fullData }, function() {
+          console.log("Page set updated successfully.");
+
+          // const row = cell.getRow();
+          // row.update({ name: "Новое имя", isFavorite: "Yes" });
+
+          const all = fullData.map(item => ({
+            id: item.id,
+            name: item.name || "",
+            isFavorite: (item.isFavorite || false) ? "Yes" : "No", 
+            data: item
+          }));
+
+          tableShowAll.setData(all);
+          //tableShowAll.replaceData(nextRows);
+          //tableShowAll.redraw()
+        });
+      }
+    }
+  });
+}
+
+function unpinPageSet(pageSet) {
+  chrome.storage.local.get([MAIN_PAGE_ACCOUNT], (result) => {
+    const fullData = result[MAIN_PAGE_ACCOUNT];
+
+    if (!!fullData && Array.isArray(fullData)) {
+      const index = fullData.findIndex(item => item.id === pageSet.id);
+      if (index !== -1) {
+        fullData[index].isFavorite = false; //!fullData[index].isFavorite;
+        chrome.storage.local.set({ [MAIN_PAGE_ACCOUNT]: fullData }, function() {
+          console.log("Page set updated successfully.");
+
+          // const row = cell.getRow();
+          // row.update({ name: "Новое имя", isFavorite: "Yes" });
+
+          const all = fullData.map(item => ({
+            id: item.id,
+            name: item.name || "",
+            isFavorite: (item.isFavorite || false) ? "Yes" : "No", 
+            data: item
+          }));
+
+          tableShowAll.setData(all);
+          //tableShowAll.replaceData(nextRows);
+          //tableShowAll.redraw()
+        });
+      }
+    }
+  });
+}
