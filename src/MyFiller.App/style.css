@@ -108,11 +108,27 @@ button.button-custom-small {
     min-width: 0;
 }
 
-.href-button-circle {
+.href-button-circle-sm {
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 72px;
+    height: 24px;
+    border-radius: 999px;
+    text-decoration: none;
+    font-size: 11px;
+    line-height: 1;
+    font-weight: 600;
+    margin: 0 0 6px 0;
+    padding: 0 10px;
+    vertical-align: middle;
+}
+
+.href-button-circle-md {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 100px;
     height: 24px;
     border-radius: 999px;
     text-decoration: none;
@@ -188,6 +204,12 @@ button.button-custom-small {
     width: auto;
     padding: 3px 8px;
     margin: 2px 4px 2px 0;
+}
+
+.table-actions {
+    display: flex;
+    justify-content: flex-end;
+    width: 100%;
 }
 
 .red-circle {

@@ -112,7 +112,8 @@ $(document).ready(function() {
       const storedValue = result[MAIN_PAGE_ACCOUNT];
       let fullData = Array.isArray(storedValue) ? storedValue : [];
 
-      fullData = fullData.filter(item => buildPathSelector(item.pageUrl, item.pageSelector) !== buildPathSelector(pageData.pageUrl, pageData.pageSelector));
+      //fullData = fullData.filter(item => buildPathSelector(item.pageUrl, item.pageSelector) !== buildPathSelector(pageData.pageUrl, pageData.pageSelector));
+      fullData = fullData.filter(item => item.id !== pageData.id);
       fullData.push(pageData);
 
       chrome.storage.local.set({ [MAIN_PAGE_ACCOUNT]: fullData }, function() {
@@ -306,21 +307,41 @@ $(document).ready(function() {
 
   });
 
+
+  $("#btnAddPageSet").on("click", function(e) {
+    e.preventDefault();
+    beginAddPageSet();
+  });
+
+
 });
 
 
 let tableShowAll = null;
 
+
+function beginAddPageSet() {
+  clearPageSetDetails();
+
+  populatePageSetDetails(null, function () {
+    $("#pageSetDetails").show();
+  
+    $("#divSetValuess").show();
+    $("#btnSetValuesCancel").show();
+    $("#btnSetValues").hide();
+  });
+}
+
 function beginEditPageSet(pageSet) {
   clearPageSetDetails();
 
   populatePageSetDetails(pageSet.id, function () {
-      $("#pageSetDetails").show();
-    
-      $("#divSetValuess").show();
-      $("#btnSetValuesCancel").show();
-      $("#btnSetValues").hide();
-    });
+    $("#pageSetDetails").show();
+  
+    $("#divSetValuess").show();
+    $("#btnSetValuesCancel").show();
+    $("#btnSetValues").hide();
+  });
 }
 
 function pinPageSet(pageSet) {
@@ -383,8 +404,6 @@ function unpinPageSet(pageSet) {
   });
 }
 
-
-
 function populatePageSetDetails(pageSetId, onComplete) {
 
   chrome.storage.local.get([MAIN_PAGE_ACCOUNT], (result) => {
@@ -394,16 +413,24 @@ function populatePageSetDetails(pageSetId, onComplete) {
     if (!!pageSetId) {
       dataToFill = fullData?.find(item => item.id === pageSetId);
     } else {
-      const urlTypes = ["full-url", "url-only", "domain-only"];
-      if (!!fullData && Array.isArray(fullData)) {
-        for (const urlType of urlTypes) {
-          const matchingData = fullData?.filter(item => buildPathSelector(item.pageUrl, item.pageSelector) === buildPathSelector(currentUrl, urlType));
-          if (!!matchingData && Array.isArray(matchingData) && matchingData.length > 0) {
-            dataToFill = matchingData[0];
-            break;
-          }
-        }
-      }
+      dataToFill = {
+        id: crypto.randomUUID(),
+        isFavorite: false,
+        name: "",
+        pageUrl: "",
+        pageSelector: "full-url",
+        values: []
+      };
+      // const urlTypes = ["full-url", "url-only", "domain-only"];
+      // if (!!fullData && Array.isArray(fullData)) {
+      //   for (const urlType of urlTypes) {
+      //     const matchingData = fullData?.filter(item => buildPathSelector(item.pageUrl, item.pageSelector) === buildPathSelector(currentUrl, urlType));
+      //     if (!!matchingData && Array.isArray(matchingData) && matchingData.length > 0) {
+      //       dataToFill = matchingData[0];
+      //       break;
+      //     }
+      //   }
+      // }
     }
 
     if (!!dataToFill) {
