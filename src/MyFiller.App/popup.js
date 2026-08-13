@@ -1,22 +1,17 @@
 ﻿const LOGIN_PAGE_ACCOUNT = "LOGIN_PAGE_ACCOUNT";
 const MAIN_PAGE_ACCOUNT = "MAIN_PAGE_ACCOUNT";
 
-let currentUrl = null;
 
 function updatePathSelectorLabel() {
   const selectedValue = $('input[name="pageSelector"]:checked').val() || "full-url";
-  const labelElement = document.getElementById("lblPathSelector");
-
-  if (!labelElement) {
-    return;
-  }
-
+  var currentUrl = $("#txtPathSelector").val() || "";
+  
   if (!currentUrl) {
-    labelElement.textContent = "";
-    return;
-  }
-
-  labelElement.textContent = buildPathSelector(currentUrl, selectedValue);
+    $("#lblPathSelector").text("");
+  } else {
+    var pathSelector = buildPathSelector(currentUrl, selectedValue);
+    $("#lblPathSelector").text(pathSelector);
+  }  
 }
 
 $(document).ready(function() {
@@ -33,13 +28,17 @@ $(document).ready(function() {
   // });
 
 
-  chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
-    const [tab] = tabs || [];
-    if (!!tab?.url) {
-      currentUrl = tab.url;
-    }
-    updatePathSelectorLabel();
+  $("#btnGetCurrentUrl").on("click", function(e) {
+    e.preventDefault();
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      const [tab] = tabs || [];
+      if (!!tab?.url) {
+        $("#txtPathSelector").val(tab.url || "");
+      }
+      updatePathSelectorLabel();
+    });
   });
+
 
   $("input[name='pageSelector']").on("change", function() {
     updatePathSelectorLabel();
@@ -50,69 +49,17 @@ $(document).ready(function() {
 
     $("#pageSetDetails").hide();
 
-    $("#txtSetName").val("");
-    $("#chbxIsFavorite").prop("checked", false);
-    $("#fieldsContainer").empty();
+    clearPageSetDetails();
 
-    chrome.storage.local.get([MAIN_PAGE_ACCOUNT], (result) => {
-      const fullData = result[MAIN_PAGE_ACCOUNT];
-
-      let dataToFill = null;
-      const urlTypes = ["full-url", "url-only", "domain-only"];
-      if (!!fullData && Array.isArray(fullData)) {
-        for (const urlType of urlTypes) {
-          const matchingData = fullData?.filter(item => buildPathSelector(item.pageUrl, item.pageSelector) === buildPathSelector(currentUrl, urlType));
-          if (!!matchingData) {
-            dataToFill = matchingData[0];
-            break;
-          }
-        }
-      }
-
-      if (!!dataToFill) {
-        $("#txtSetName").val(dataToFill.name || "");
-        $("#chbxIsFavorite").prop("checked", Boolean(dataToFill.isFavorite));
-
-        const selectedPageSelector = dataToFill.pageSelector || "full-url";
-        const radioToCheck = $(`input[name='pageSelector'][value='${selectedPageSelector}']`);
-        if (radioToCheck.length > 0) {
-          radioToCheck.prop("checked", true);
-          updatePathSelectorLabel();
-        }
-
-        const values = dataToFill?.values;
-        if (!!values && Array.isArray(values)) {
-          values.forEach((item) => {
-            const { selector, value } = item;
-            const template = document.getElementById("fieldTemplate");
-            const fieldsContainer = document.getElementById("fieldsContainer");
-
-            if (!!template && !!fieldsContainer) {
-              const clone = template.firstElementChild.cloneNode(true);
-              const fieldSelector = clone.querySelector("#fieldSelector");
-              const fieldValue = clone.querySelector("#fieldValue");
-
-              if (fieldSelector) {
-                fieldSelector.value = selector || "";
-              }
-
-              if (fieldValue) {
-                fieldValue.value = value || "";
-              }
-
-              fieldsContainer.appendChild(clone);
-            }
-          });
-        }
-
-        $("#pageSetDetails").show();
-      }
+    populatePageSetDetails(null, function () {
+      $("#pageSetDetails").show();
+    
+      $("#divSetValuess").show();
+      $("#btnSetValuesCancel").show();
+      $("#btnSetValues").hide();
     });
-
-    $("#divSetValuess").show();
-    $("#btnSetValuesCancel").show();
-    $("#btnSetValues").hide();
   });
+
 
   $("#btnSetValuesCancel").on("click", function(e) {
     e.preventDefault();
@@ -148,10 +95,11 @@ $(document).ready(function() {
     $("#status").text("Page data is saving...");
 
     var pageData = {
+      id: $("#txtPageSetId").val() || crypto.randomUUID(),
       isFavorite: $("#chbxIsFavorite").is(":checked"),
       name: $("#txtSetName").val() || "",
       pageSelector: $('input[name="pageSelector"]:checked').val() || "full-url",
-      pageUrl: currentUrl || "",
+      pageUrl: $("#txtPathSelector").val() || "",
       values: []
     };
     $("#fieldsContainer").find(".frm-field").each(function() {
@@ -176,6 +124,16 @@ $(document).ready(function() {
 
         $("#btnSetValuesCancel").hide();
         $("#btnSetValues").show();
+
+        const all = fullData.map(item => ({
+          id: item.id,
+          name: item.name || "",
+          isFavorite: (item.isFavorite || false) ? "Yes" : "No", 
+          data: item
+        }));
+
+        tableShowAll.setData(all);
+
       });
     });
 
@@ -183,6 +141,7 @@ $(document).ready(function() {
 
   $("#btnCancelValues").on("click", async function(e) {
     e.preventDefault();
+    $("#txtPageSetId").val("");
     $("#fieldsContainer").empty();
     $("#divSetValuess").hide();
     $("#btnSetValuesCancel").hide();
@@ -314,6 +273,7 @@ $(document).ready(function() {
 
                 if ($(e.target.closest("button")).hasClass("btn-edit")) {
                   console.log("Edit", data);
+                  beginEditPageSet(data);
                 }
 
                 if ($(e.target.closest("button")).hasClass("btn-pin")) {
@@ -350,6 +310,18 @@ $(document).ready(function() {
 
 
 let tableShowAll = null;
+
+function beginEditPageSet(pageSet) {
+  clearPageSetDetails();
+
+  populatePageSetDetails(pageSet.id, function () {
+      $("#pageSetDetails").show();
+    
+      $("#divSetValuess").show();
+      $("#btnSetValuesCancel").show();
+      $("#btnSetValues").hide();
+    });
+}
 
 function pinPageSet(pageSet) {
   chrome.storage.local.get([MAIN_PAGE_ACCOUNT], (result) => {
@@ -409,4 +381,80 @@ function unpinPageSet(pageSet) {
       }
     }
   });
+}
+
+
+
+function populatePageSetDetails(pageSetId, onComplete) {
+
+  chrome.storage.local.get([MAIN_PAGE_ACCOUNT], (result) => {
+    const fullData = result[MAIN_PAGE_ACCOUNT];
+
+    let dataToFill = null;
+    if (!!pageSetId) {
+      dataToFill = fullData?.find(item => item.id === pageSetId);
+    } else {
+      const urlTypes = ["full-url", "url-only", "domain-only"];
+      if (!!fullData && Array.isArray(fullData)) {
+        for (const urlType of urlTypes) {
+          const matchingData = fullData?.filter(item => buildPathSelector(item.pageUrl, item.pageSelector) === buildPathSelector(currentUrl, urlType));
+          if (!!matchingData && Array.isArray(matchingData) && matchingData.length > 0) {
+            dataToFill = matchingData[0];
+            break;
+          }
+        }
+      }
+    }
+
+    if (!!dataToFill) {
+      $("#txtPathSelector").val(dataToFill.pageUrl || "");
+      $("#txtPageSetId").val(dataToFill.id || "");
+      $("#txtSetName").val(dataToFill.name || "");
+      $("#chbxIsFavorite").prop("checked", Boolean(dataToFill.isFavorite));
+
+      const selectedPageSelector = dataToFill.pageSelector || "full-url";
+      const radioToCheck = $(`input[name='pageSelector'][value='${selectedPageSelector}']`);
+      if (radioToCheck.length > 0) {
+        radioToCheck.prop("checked", true);
+        updatePathSelectorLabel();
+      }
+
+      const values = dataToFill?.values;
+      if (!!values && Array.isArray(values)) {
+        values.forEach((item) => {
+          const { selector, value } = item;
+          const template = document.getElementById("fieldTemplate");
+          const fieldsContainer = document.getElementById("fieldsContainer");
+
+          if (!!template && !!fieldsContainer) {
+            const clone = template.firstElementChild.cloneNode(true);
+            const fieldSelector = clone.querySelector("#fieldSelector");
+            const fieldValue = clone.querySelector("#fieldValue");
+
+            if (fieldSelector) {
+              fieldSelector.value = selector || "";
+            }
+
+            if (fieldValue) {
+              fieldValue.value = value || "";
+            }
+
+            fieldsContainer.appendChild(clone);
+          }
+        });
+      }
+
+      if (onComplete) {
+        onComplete();
+      }
+    }
+  });
+  
+}
+
+function clearPageSetDetails() {
+    $("#txtPageSetId").val("");
+    $("#txtSetName").val("");
+    $("#chbxIsFavorite").prop("checked", false);
+    $("#fieldsContainer").empty();
 }
