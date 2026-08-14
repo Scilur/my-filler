@@ -289,6 +289,7 @@ $(document).ready(function() {
 
                 if ($(e.target.closest("button")).hasClass("btn-delete")) {
                   console.log("Delete", data);
+                  deletePageSet(data);
                 }
               }
             }
@@ -403,6 +404,34 @@ function unpinPageSet(pageSet) {
     }
   });
 }
+
+function deletePageSet(pageSet) {
+  chrome.storage.local.get([MAIN_PAGE_ACCOUNT], (result) => {
+    let fullData = result[MAIN_PAGE_ACCOUNT];
+
+    if (!!fullData && Array.isArray(fullData)) {
+      fullData = fullData.filter(item => item.id !== pageSet.id);
+
+      chrome.storage.local.set({ [MAIN_PAGE_ACCOUNT]: fullData }, function() {
+        console.log("Page set updated successfully.");
+
+        const all = fullData.map(item => ({
+          id: item.id,
+          name: item.name || "",
+          isFavorite: (item.isFavorite || false) ? "Yes" : "No", 
+          data: item
+        }));
+
+        tableShowAll.setData(all);
+      });
+
+    }
+  });
+}
+
+
+
+
 
 function populatePageSetDetails(pageSetId, onComplete) {
 
