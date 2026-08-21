@@ -20,13 +20,13 @@
     <div id="tableAll"></div>
     <div class="separator-s"></div>
     <div class="table-actions">
-      <a href="#" id="btnAddPageSet" class="button-custom-small href-button-circle-md green-circle">Add Page Set</a>
+      <a href="#" id="btnAddActionSet" class="button-custom-small href-button-circle-md green-circle">Add Page Set</a>
     </div>
   </div>
   
-  <div id="divSetValuess">
+  <div id="divActionSetValuess">
     <div>
-      <input type="hidden" id="txtPageSetId" />
+      <input type="hidden" id="txtActionSetId" />
 
       <label class="info">URL:</label>
       <div class="url-input-row">
@@ -50,7 +50,7 @@
       </div>
     </div>
     <div class="separator-s"></div>
-    <div id="pageSetDetails">
+    <div id="actionSetDetails">
       <div>
         <input type="text" id="txtSetName" class="form-control form-control-sm" placeholder="Set Name" />
       </div>
@@ -66,10 +66,10 @@
         <div id="fieldsContainer"></div>
         <div class="action-row">
           <a href="#" id="btnAddField" class="button-custom-small href-button-circle-sm green-circle">Add Field</a>
-          <a href="#" id="btnSaveValues" class="button-custom-small href-button-circle-sm blue-circle">Save</a>
+          <a href="#" id="btnSaveActionSet" class="button-custom-small href-button-circle-sm blue-circle">Save</a>
           <div class="action-buttons">
-            <a href="#" id="btnClearValues" class="button-custom-small href-button-circle-sm yellow-circle">Clear</a>
-            <a href="#" id="btnCancelValues" class="button-custom-small href-button-circle-sm orange-circle">Cancel</a>
+            <a href="#" id="btnClearActionSet" class="button-custom-small href-button-circle-sm yellow-circle">Clear</a>
+            <a href="#" id="btnActionSetCancel" class="button-custom-small href-button-circle-sm orange-circle">Cancel</a>
           </div>
         </div>
       </div>
@@ -80,9 +80,6 @@
   <div class="info">Quick Actions:</div>
   <!-- <button id="btnSendLoginData">Fill Login Form</button> -->
   <button id="btnSendStoredData">Run Page Action</button>
-
-  <div class="separator-s top-hr"></div>
-  <div id="status">Ready</div>
 
   
   <div id="fieldTemplate" hidden>
@@ -106,7 +103,9 @@
   <script src="./libs/bootstrap-5.3.8/js/bootstrap.bundle.min.js"></script>
   <script src="./libs/jquery-4.0.0/jquery-4.0.0.slim.min.js"></script>
   <script src="./libs/tabulator-6.5.0/tabulator.min.js"></script>
-
+  
+  <script src="./modules/action-set-repository.js"></script>
+  
   <script src="./utils/url-tools.js"></script>
 
   <script src="popup.js"></script>
