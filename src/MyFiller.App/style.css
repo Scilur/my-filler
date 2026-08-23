@@ -38,20 +38,6 @@ button.button-custom-small {
     height: 10px; 
 }
 
-.href-button { 
-    display: inline-flex; 
-    align-items: center; 
-    justify-content: center; 
-    width: auto; 
-    height: 24px; 
-    padding: 0 10px; 
-    color: #28a745; 
-    text-decoration: none; 
-    border-radius: 999px; 
-    font-size: 11px; 
-    font-weight: 600; 
-}
-
 .top-hr { 
     border-top: 1px solid #ccc; 
 }

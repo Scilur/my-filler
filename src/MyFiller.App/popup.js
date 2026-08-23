@@ -19,11 +19,19 @@ let tableShowAll = null;
 
 
 $(document).ready(async function() {
-  $("#divActionSetValuess").hide();
-  $("#btnSetValuesCancel").hide();
+  const btnManageActionSets = $('#btnManageActionSets')[0];
+  btnManageActionSets.onClick("show", function() {
+    showManageActionSets();
+  });
+  btnManageActionSets.onClick("hide", function() {
+    hideManageActionSets();
+  });
+
+
+  $("#divActionSetDetails").hide();
 
   $("#divShowAll").hide();
-  $("#btnShowAllCancel").hide();
+  //$("#btnShowAllCancel").hide();
 
   updatePathSelectorLabel();
 
@@ -47,24 +55,6 @@ $(document).ready(async function() {
     updatePathSelectorLabel();
   });
   
-  $("#btnSetValues").on("click", function(e) {
-    e.preventDefault();
-
-    $("#actionSetDetails").hide();
-
-    clearActionSetDetails();
-
-    populateActionSetDetails(null);
-  });
-
-
-  $("#btnActionSetCancel").on("click", function(e) {
-    e.preventDefault();
-    $("#fieldsContainer").empty();
-    $("#divActionSetValuess").hide();
-    $("#btnActionSetCancel").hide();
-    $("#btnSetValues").show();
-  });
 
   $("#btnClearActionSet").on("click", function(e) {
     e.preventDefault();
@@ -95,7 +85,7 @@ $(document).ready(async function() {
     updateGrid(tableShowAll);
 
     $("#fieldsContainer").empty();
-    $("#divActionSetValuess").hide();
+    $("#divActionSetDetails").hide();
     $("#btnActionSetCancel").hide();
     $("#btnSetValues").show();
   });
@@ -104,7 +94,7 @@ $(document).ready(async function() {
     e.preventDefault();
     $("#txtActionSetId").val("");
     $("#fieldsContainer").empty();
-    $("#divActionSetValuess").hide();
+    $("#divActionSetDetails").hide();
     $("#btnActionSetCancel").hide();
     $("#btnSetValues").show();
   });
@@ -162,25 +152,7 @@ $(document).ready(async function() {
     }
   });
 
-  $("#btnShowAll").on("click", async function(e) {
-    e.preventDefault();
-    $("#btnShowAll").hide();
-    $("#btnShowAllCancel").show();
-    $("#divShowAll").show();
-
-    tableShowAll = await initTable("#tableAll");
-  });
-
   
-  
-
-  $("#btnShowAllCancel").on("click", function(e) {
-    e.preventDefault();
-    $(this).hide();
-    $("#btnShowAll").show();
-    $("#divShowAll").hide();
-
-  });
 
 
   $("#btnAddActionSet").on("click", function(e) {
@@ -190,6 +162,17 @@ $(document).ready(async function() {
 
 
 });
+
+
+async function showManageActionSets() {
+  tableShowAll = await initTable("#tableAll");
+  $("#divShowAll").show();
+}
+
+async function hideManageActionSets() {
+  $("#divShowAll").hide();
+}
+
 
 
 async function beginAddActionSet() {
@@ -312,9 +295,7 @@ async function populateActionSetDetails(actionSetId) {
 
   $("#actionSetDetails").show();
 
-  $("#divActionSetValuess").show();
-  $("#btnActionSetValuesCancel").show();
-  $("#btnActionSetValues").hide();
+  $("#divActionSetDetails").show();
 }
 
 function readActionSetFromForm() {
