@@ -1,0 +1,35 @@
+.url-input-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+}
+
+.url-input-row .form-control {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+    height: 31px;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.url-input-row .btn-get-url {
+    flex: 0 0 auto;
+    box-sizing: border-box;
+    width: 31px;
+    height: 31px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+.get-url-button {
+    margin-bottom: 0px;
+}
+
+.top-spacer {
+    margin-top: 10px;
+}

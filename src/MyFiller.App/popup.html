@@ -6,6 +6,7 @@
   <link rel="stylesheet" href="./libs/bootstrap-5.3.8/css/bootstrap-icons-1.11.3.min.css" rel="stylesheet">
   <link rel="stylesheet" href="./libs/tabulator-6.5.0/tabulator.min.css" rel="stylesheet">
   <link rel="stylesheet" href="./components/toggle-button/toggle-button.css" rel="stylesheet">
+  <link rel="stylesheet" href="./components/url-path/url-path.css" rel="stylesheet">
   <link rel="stylesheet" href="style.css" rel="stylesheet">
 </head>
 <body>
@@ -15,39 +16,19 @@
 
   <div class="separator-s top-hr"></div>  
 
+  
+
   <div id="divShowAll">
     <div id="tableAll"></div>
     <div class="separator-s"></div>
+    
     <div class="table-actions">
       <a href="#" id="btnAddActionSet" class="button-custom-small href-button-circle-md green-circle">Add Page Set</a>
     </div>
 
     <div id="divActionSetDetails">
-      <div>
-        <input type="hidden" id="txtActionSetId" />
-
-        <label class="info">URL:</label>
-        
-        <div class="url-input-row">
-          <input type="text" id="txtPathSelector" name="txtPathSelector" class="form-control form-control-sm get-url-button" autocomplete="off" placeholder="URL" />
-          <button id="btnGetCurrentUrl" name="btnGetCurrentUrl" class="btn btn-sm btn-info btn-get-url" title="Get URL"><i class="bi bi-arrow-left-circle btn-get-url"></i></button>
-        </div>
-        <div class="separator-s"></div>
-        <div class="url-input-row">
-          <div class="btn-group btn-group-sm" role="group" aria-label="Basic radio toggle button group">
-            <input type="radio" class="btn-check btn-sm" name="pageSelector" id="pageSelector1" autocomplete="off" value="full-url" checked />
-            <label class="btn btn-outline-primary" for="pageSelector1">Full URL</label>
-
-            <input type="radio" class="btn-check btn-sm" name="pageSelector" id="pageSelector3" autocomplete="off" value="url-only" />
-            <label class="btn btn-outline-primary" for="pageSelector3">Only URL</label>
-
-            <input type="radio" class="btn-check btn-sm" name="pageSelector" id="pageSelector4" autocomplete="off" value="domain-only" />
-            <label class="btn btn-outline-primary" for="pageSelector4">Only Domain</label>
-          </div>
-          <label class="info" id="lblPathSelector"></label>
-        </div>
-      </div>
-      
+      <input type="hidden" id="txtActionSetId" />
+      <url-path id="urlPathControl" name="urlPathControl"></url-path>
       <div class="separator-s"></div>
       <div id="actionSetDetails">
         <div>
@@ -96,11 +77,11 @@
   <script src="./libs/jquery-4.0.0/jquery-4.0.0.slim.min.js"></script>
   <script src="./libs/tabulator-6.5.0/tabulator.min.js"></script>
   
-  <script src="./components/toggle-button/toggle-button.js" defer></script>
-
   <script src="./modules/action-set-repository.js"></script>
-  
   <script src="./utils/url-tools.js"></script>
+  
+  <script src="./components/toggle-button/toggle-button.js" defer></script>
+  <script src="./components/url-path/url-path.js" defer></script>
 
   <script src="popup.js"></script>
 </body>

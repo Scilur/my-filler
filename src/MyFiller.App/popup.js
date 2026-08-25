@@ -2,18 +2,6 @@
 const MAIN_PAGE_ACCOUNT = "MAIN_PAGE_ACCOUNT";
 
 
-function updatePathSelectorLabel() {
-  const selectedValue = $('input[name="pageSelector"]:checked').val() || "full-url";
-  var currentUrl = $("#txtPathSelector").val() || "";
-  
-  if (!currentUrl) {
-    $("#lblPathSelector").text("");
-  } else {
-    var pathSelector = DRE.UrlUtils.buildPathSelector(currentUrl, selectedValue);
-    $("#lblPathSelector").text(pathSelector);
-  }  
-}
-
 let tableShowAll = null;
 
 
@@ -31,29 +19,6 @@ $(document).ready(async function() {
   $("#divActionSetDetails").hide();
 
   $("#divShowAll").hide();
-  //$("#btnShowAllCancel").hide();
-
-  updatePathSelectorLabel();
-
-
-  // requestAnimationFrame(() => {
-  // });
-
-
-  $("#btnGetCurrentUrl").on("click", async function(e) {
-    e.preventDefault();
-    const tabs = await chrome.tabs.query({ active: true, currentWindow: true });
-    const [tab] = tabs || [];
-    if (!!tab?.url) {
-      $("#txtPathSelector").val(tab.url || "");
-    }
-    updatePathSelectorLabel();
-  });
-
-
-  $("input[name='pageSelector']").on("change", function() {
-    updatePathSelectorLabel();
-  });
   
 
   $("#btnClearActionSet").on("click", function(e) {
@@ -299,12 +264,14 @@ async function populateActionSetDetails(actionSetId) {
 }
 
 function readActionSetFromForm() {
+  const urlPathControl = document.getElementById("urlPathControl") || null;
+  var pageUrl = urlPathControl?.getVal() || null;
   var pageData = {
     id: $("#txtActionSetId").val() || crypto.randomUUID(),
     isFavorite: $("#chbxIsFavorite").is(":checked"),
     name: $("#txtSetName").val() || "",
-    pageSelector: $('input[name="pageSelector"]:checked').val() || "full-url",
-    pageUrl: $("#txtPathSelector").val() || "",
+    pageSelector: pageUrl?.urlPartType || "full-url",
+    pageUrl: pageUrl?.url || "",
     values: []
   };
 
@@ -319,17 +286,12 @@ function readActionSetFromForm() {
 
 function populateActionSetForm(item) {
   $("#txtActionSetId").val(item.id || "");
-  $("#txtPathSelector").val(item.pageUrl || "");
   $("#txtSetName").val(item.name || "");
   $("#chbxIsFavorite").prop("checked", Boolean(item.isFavorite));
 
-  const selectedPageSelector = item.pageSelector || "full-url";
-  const radioToCheck = $(`input[name='pageSelector'][value='${selectedPageSelector}']`);
-  if (radioToCheck.length > 0) {
-    radioToCheck.prop("checked", true);
-    updatePathSelectorLabel();
-  }
-
+  const urlPathControl = document.getElementById("urlPathControl") || null;
+  urlPathControl?.setVal(item.pageUrl || "", item.pageSelector || "full-url");
+  
   const values = item?.values;
   if (!!values && Array.isArray(values)) {
     values.forEach((item) => {
