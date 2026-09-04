@@ -18,7 +18,7 @@ $(document).ready(async function() {
 
   $("#divActionSetDetails").hide();
 
-  $("#divShowAll").hide();
+  $("#divManageActionSets").hide();
   
 
   $("#btnClearActionSet").on("click", function(e) {
@@ -131,11 +131,11 @@ $(document).ready(async function() {
 
 async function showManageActionSets() {
   tableShowAll = await initTable("#tableAll");
-  $("#divShowAll").show();
+  $("#divManageActionSets").show();
 }
 
 async function hideManageActionSets() {
-  $("#divShowAll").hide();
+  $("#divManageActionSets").hide();
 }
 
 
@@ -172,7 +172,7 @@ function actionSetEntityToGridItem (item) {
   return {
     id: item.id,
     name: item.name || "",
-    isFavorite: (item.isFavorite || false) ? "Yes" : "No", 
+    isPinned: (item.isPinned || false) ? "Yes" : "No", 
     data: item
   };
 }
@@ -184,7 +184,7 @@ function buildColumnsDefinition() {
       resizable:true
     }, { 
       title: "Pinned", 
-      field: "isFavorite",
+      field: "isPinned",
       width: 70,
       resizable:false
     }, {
@@ -206,10 +206,10 @@ function buttonsCellFormatter(cell, formatterParams, onRendered) {
 
   let buttons = ``;
   buttons += `<button class="btn btn-sm btn-primary btn-edit"   title="Edit"  ><i class="bi bi-pencil-square"></i></button>`;
-  if (!rowData.isFavorite || rowData.isFavorite === "No") {
+  if (!rowData.isPinned || rowData.isPinned === "No") {
     buttons += `<button class="btn btn-sm btn-warning btn-pin"    title="Pin"   ><i class="bi bi-pin-angle-fill"></i></button>`;
   }
-  if (rowData.isFavorite && rowData.isFavorite === "Yes") {
+  if (rowData.isPinned && rowData.isPinned === "Yes") {
     buttons += `<button class="btn btn-sm btn-warning btn-unpin"  title="UnPin" ><i class="bi bi-pin-angle"></i></button>`;
   }
   buttons += `<button class="btn btn-sm btn-danger  btn-delete" title="Delete"><i class="bi bi-trash"></i></button>`;
@@ -268,7 +268,7 @@ function readActionSetFromForm() {
   var pageUrl = urlPathControl?.getVal() || null;
   var pageData = {
     id: $("#txtActionSetId").val() || crypto.randomUUID(),
-    isFavorite: $("#chbxIsFavorite").is(":checked"),
+    isPinned: $("#chbxIsPinned").is(":checked"),
     name: $("#txtSetName").val() || "",
     pageSelector: pageUrl?.urlPartType || "full-url",
     pageUrl: pageUrl?.url || "",
@@ -287,7 +287,7 @@ function readActionSetFromForm() {
 function populateActionSetForm(item) {
   $("#txtActionSetId").val(item.id || "");
   $("#txtSetName").val(item.name || "");
-  $("#chbxIsFavorite").prop("checked", Boolean(item.isFavorite));
+  $("#chbxIsPinned").prop("checked", Boolean(item.isPinned));
 
   const urlPathControl = document.getElementById("urlPathControl") || null;
   urlPathControl?.setVal(item.pageUrl || "", item.pageSelector || "full-url");
@@ -321,6 +321,6 @@ function populateActionSetForm(item) {
 function clearActionSetDetails() {
     $("#txtActionSetId").val("");
     $("#txtSetName").val("");
-    $("#chbxIsFavorite").prop("checked", false);
+    $("#chbxIsPinned").prop("checked", false);
     $("#fieldsContainer").empty();
 }
