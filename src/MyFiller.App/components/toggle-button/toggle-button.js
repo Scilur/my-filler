@@ -38,7 +38,7 @@ class ToggleButton extends HTMLElement {
     const currentTitle = this.activeState === 0 ? initTitle : altTitle;
 
     this.innerHTML = `
-        <a href="#" id="btnSetValues" class="toggle-link-element href-button">
+        <a href="#" id="toggleButton" class="toggle-link-element href-button">
             ${currentTitle}
         </a>
     `;

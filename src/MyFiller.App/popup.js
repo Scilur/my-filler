@@ -126,7 +126,80 @@ $(document).ready(async function() {
   });
 
 
+  //// session save/load buttons
+  $("#btnSaveSession").on("click", async function(e) {
+    e.preventDefault();
+
+    try {
+      const sessionData = await getSessionData();
+      await DRE.SessionRepository.save(sessionData);
+      alert("Session saved successfully!");
+    } catch (error) {
+      alert(`Could not save session: ${error.message}`);
+    }
+  });
+
+  $("#btnRestoreSession").on("click", async function(e) {
+    e.preventDefault();
+    try {
+      const sessionData = await DRE.SessionRepository.load();
+      await setSessionData(sessionData);
+      alert("Session restored successfully!");
+    } catch (error) {
+      alert(`Could not restore session: ${error.message}`);
+    }
+  });
+
+
 });
+
+
+// Read session data from the form
+async function getSessionData() {
+  // [{windowId: 1, tabs: [{url: "https://example.com", title: "Example"}, {url: "https://example2.com", title: "Example 2"}]}]
+  const hasTabsPermission = await chrome.permissions.contains({ permissions: ["tabs"] });
+  if (!hasTabsPermission) {
+    throw new Error('Chrome has not granted the "tabs" permission. Reload the extension at chrome://extensions and make sure it is loaded from src/MyFiller.App.');
+  }
+
+  const windows = await chrome.windows.getAll();
+
+  return Promise.all(windows.map(async (window) => {
+    const tabs = await chrome.tabs.query({ windowId: window.id });
+
+    return {
+      windowId: window.id,
+      tabs: tabs.map((tab) => ({
+        url: tab.url,
+        title: tab.title
+      }))
+    };
+  }));
+}
+
+async function setSessionData(sessionData) {
+  if (!Array.isArray(sessionData)) {
+    throw new Error("Session data must be an array.");
+  }
+
+  const sessionUrls = sessionData.map((session) => {
+    if (!Array.isArray(session.tabs)) {
+      throw new Error("Each session must contain a tabs array.");
+    }
+
+    return session.tabs.map((tab) => {
+      if (typeof tab.url !== "string" || tab.url.length === 0) {
+        throw new Error("Each saved tab must contain a URL.");
+      }
+
+      return tab.url;
+    });
+  });
+
+  for (const urls of sessionUrls) {
+    await chrome.windows.create(urls.length > 0 ? { url: urls } : {});
+  }
+}
 
 
 async function showManageActionSets() {
