@@ -135,7 +135,7 @@ async function showManageActionSets() {
 }
 
 async function hideManageActionSets() {
-  $("#divManage44ActionSets").hide();
+  $("#divManageActionSets").hide();
 }
 
 
