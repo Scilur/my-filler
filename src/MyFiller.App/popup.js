@@ -1,5 +1,5 @@
 ﻿const LOGIN_PAGE_ACCOUNT = "LOGIN_PAGE_ACCOUNT";
-const MAIN_PAGE_ACCOUNT = "MAIN_PAGE_ACCOUNT";
+const MAIN_PAGE_ACCOUNT = "MAIN-PAGE-ACCOUNT";
 
 
 let tableShowAll = null;
@@ -28,17 +28,12 @@ $(document).ready(async function() {
 
   $("#btnAddField").on("click", function(e) {
     e.preventDefault();
-    const template = document.getElementById("fieldTemplate");
-    if (!template) {
-      return;
-    }
+    addActionSetField({ type: "textbox" });
+  });
 
-    const clone = template.firstElementChild.cloneNode(true);
-    const fieldsContainer = document.getElementById("fieldsContainer");
-
-    if (fieldsContainer) {
-      fieldsContainer.appendChild(clone);
-    }
+  $("#btnAddSelectValue").on("click", function(e) {
+    e.preventDefault();
+    addActionSetField({ type: "select", valueType: "value" });
   });
 
   $("#btnSaveActionSet").on("click", async function(e) {
@@ -105,15 +100,15 @@ $(document).ready(async function() {
     const dataToFill = result[MAIN_PAGE_ACCOUNT];
     
     if (!dataToFill) {
-      document.getElementById('status').innerText = "No data found.";
+      $("#status").text("No data found.");
       return;
     }
 
     try {
       const response = await chrome.tabs.sendMessage(tab.id, { action: "FILL_STORED_DATA_BEGIN", payload: dataToFill });
-      document.getElementById('status').innerText = response?.status || "Done!";
+      $("#status").text(response?.status || "Done!");
     } catch (error) {
-      document.getElementById('status').innerText = "Error: Refresh the page.";
+      $("#status").text("Error: Refresh the page.");
     }
   });
 
@@ -276,12 +271,39 @@ function readActionSetFromForm() {
   };
 
   $("#fieldsContainer").find(".frm-field").each(function() {
-    const fieldSelector = $(this).find("#fieldSelector").val();
-    const fieldValue = $(this).find("#fieldValue").val();
-    pageData.values.push({ selector: fieldSelector, value: fieldValue });
+    const fieldType = this.dataset.fieldType === "select" ? "select" : "textbox";
+    const fieldSelector = $(this).find(".field-selector").val();
+    const fieldValue = $(this).find(".field-value").val();
+
+    if (fieldType === "select") {
+      const valueType = $(this).find(".field-value-type").val() || "value";
+      pageData.values.push({ type: fieldType, selector: fieldSelector, valueType, value: fieldValue });
+    } else {
+      pageData.values.push({ type: fieldType, selector: fieldSelector, value: fieldValue });
+    }
   });
 
   return pageData;
+}
+
+function addActionSetField(field) {
+  const fieldType = field?.type === "select" ? "select" : "textbox";
+  const template = document.getElementById(fieldType === "select" ? "selectFieldTemplate" : "fieldTemplate");
+  const fieldsContainer = document.getElementById("fieldsContainer");
+  if (!template || !fieldsContainer) {
+    return;
+  }
+
+  const clone = template.firstElementChild.cloneNode(true);
+  clone.querySelector(".field-selector").value = field?.selector ?? "";
+  clone.querySelector(".field-value").value = field?.value ?? "";
+
+  if (fieldType === "select") {
+    const valueType = ["value", "text", "number"].includes(field?.valueType) ? field.valueType : "value";
+    clone.querySelector(".field-value-type").value = valueType;
+  }
+
+  fieldsContainer.appendChild(clone);
 }
 
 function populateActionSetForm(item) {
@@ -295,25 +317,10 @@ function populateActionSetForm(item) {
   const values = item?.values;
   if (!!values && Array.isArray(values)) {
     values.forEach((item) => {
-      const { selector, value } = item;
-      const template = document.getElementById("fieldTemplate");
-      const fieldsContainer = document.getElementById("fieldsContainer");
-
-      if (!!template && !!fieldsContainer) {
-        const clone = template.firstElementChild.cloneNode(true);
-        const fieldSelector = clone.querySelector("#fieldSelector");
-        const fieldValue = clone.querySelector("#fieldValue");
-
-        if (fieldSelector) {
-          fieldSelector.value = selector || "";
-        }
-
-        if (fieldValue) {
-          fieldValue.value = value || "";
-        }
-
-        fieldsContainer.appendChild(clone);
-      }
+      addActionSetField({
+        ...item,
+        type: item?.type === "select" ? "select" : "textbox"
+      });
     });
   }
 }

@@ -57,7 +57,8 @@
             <div>
               <div id="fieldsContainer"></div>
               <div class="action-row">
-                <a href="#" id="btnAddField" class="button-custom-small href-button-circle-sm green-circle">Add Field</a>
+                <a href="#" id="btnAddField" class="button-custom-small href-button-circle-sm green-circle">Add Textbox Value</a>
+                <a href="#" id="btnAddSelectValue" class="button-custom-small href-button-circle-sm green-circle">Add Select Value</a>
                 <a href="#" id="btnSaveActionSet" class="button-custom-small href-button-circle-sm blue-circle">Save</a>
                 <div class="action-buttons">
                   <a href="#" id="btnClearActionSet" class="button-custom-small href-button-circle-sm yellow-circle">Clear</a>
@@ -83,15 +84,28 @@
     <div class="card-body">
       <div class="info">Quick Actions:</div>
       <button id="btnSendStoredData" class="btn btn-sm btn-primary" title="Do Action">Run Page Action</button>
+      <div id="status" role="status" aria-live="polite"></div>
     </div>
   </div>
   <!-- ACTIONS BUTTONS -->
   
   <!-- TEMPLATES -->
   <div id="fieldTemplate" hidden>
-    <div class="frm-field">
-      <input type="text" id="fieldSelector" class="button-custom-small form-control form-control-sm" placeholder="selector" />
-      <input type="text" id="fieldValue" class="button-custom-small form-control form-control-sm" style="width: auto;" placeholder="value" />
+    <div class="frm-field" data-field-type="textbox">
+      <input type="text" class="field-selector form-control form-control-sm" placeholder="selector" />
+      <input type="text" class="field-value form-control form-control-sm" placeholder="value" />
+      <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
+    </div>
+  </div>
+  <div id="selectFieldTemplate" hidden>
+    <div class="frm-field select-field" data-field-type="select">
+      <input type="text" class="field-selector form-control form-control-sm" placeholder="selector" />
+      <select class="field-value-type form-select form-select-sm" aria-label="Select option by">
+        <option value="value">Value</option>
+        <option value="text">Text</option>
+        <option value="number">Number</option>
+      </select>
+      <input type="text" class="field-value form-control form-control-sm" placeholder="value" />
       <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
     </div>
   </div>
