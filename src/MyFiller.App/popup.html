@@ -59,6 +59,7 @@
               <div class="action-row">
                 <a href="#" id="btnAddField" class="button-custom-small href-button-circle-sm green-circle">Add Textbox Value</a>
                 <a href="#" id="btnAddSelectValue" class="button-custom-small href-button-circle-sm green-circle">Add Select Value</a>
+                <a href="#" id="btnAddToggle" class="button-custom-small href-button-circle-sm green-circle">Add Toggle</a>
                 <a href="#" id="btnSaveActionSet" class="button-custom-small href-button-circle-sm blue-circle">Save</a>
                 <div class="action-buttons">
                   <a href="#" id="btnClearActionSet" class="button-custom-small href-button-circle-sm yellow-circle">Clear</a>
@@ -106,6 +107,16 @@
         <option value="number">Number</option>
       </select>
       <input type="text" class="field-value form-control form-control-sm" placeholder="value" />
+      <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
+    </div>
+  </div>
+  <div id="toggleFieldTemplate" hidden>
+    <div class="frm-field toggle-field" data-field-type="toggle">
+      <input type="text" class="field-selector form-control form-control-sm" placeholder="selector" />
+      <select class="field-value form-select form-select-sm" aria-label="Checkbox state">
+        <option value="unchecked">Unchecked</option>
+        <option value="checked">Checked</option>
+      </select>
       <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
     </div>
   </div>

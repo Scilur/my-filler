@@ -172,7 +172,8 @@ button.button-custom-small {
 }
 
 #btnAddField,
-#btnAddSelectValue {
+#btnAddSelectValue,
+#btnAddToggle {
     width: auto;
     min-width: 110px;
     white-space: nowrap;

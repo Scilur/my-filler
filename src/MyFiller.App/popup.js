@@ -36,6 +36,11 @@ $(document).ready(async function() {
     addActionSetField({ type: "select", valueType: "value" });
   });
 
+  $("#btnAddToggle").on("click", function(e) {
+    e.preventDefault();
+    addActionSetField({ type: "toggle", value: false });
+  });
+
   $("#btnSaveActionSet").on("click", async function(e) {
     e.preventDefault();
 
@@ -271,13 +276,15 @@ function readActionSetFromForm() {
   };
 
   $("#fieldsContainer").find(".frm-field").each(function() {
-    const fieldType = this.dataset.fieldType === "select" ? "select" : "textbox";
+    const fieldType = ["select", "toggle"].includes(this.dataset.fieldType) ? this.dataset.fieldType : "textbox";
     const fieldSelector = $(this).find(".field-selector").val();
     const fieldValue = $(this).find(".field-value").val();
 
     if (fieldType === "select") {
       const valueType = $(this).find(".field-value-type").val() || "value";
       pageData.values.push({ type: fieldType, selector: fieldSelector, valueType, value: fieldValue });
+    } else if (fieldType === "toggle") {
+      pageData.values.push({ type: fieldType, selector: fieldSelector, value: fieldValue === "checked" });
     } else {
       pageData.values.push({ type: fieldType, selector: fieldSelector, value: fieldValue });
     }
@@ -287,8 +294,9 @@ function readActionSetFromForm() {
 }
 
 function addActionSetField(field) {
-  const fieldType = field?.type === "select" ? "select" : "textbox";
-  const template = document.getElementById(fieldType === "select" ? "selectFieldTemplate" : "fieldTemplate");
+  const fieldType = ["select", "toggle"].includes(field?.type) ? field.type : "textbox";
+  const templateId = fieldType === "select" ? "selectFieldTemplate" : fieldType === "toggle" ? "toggleFieldTemplate" : "fieldTemplate";
+  const template = document.getElementById(templateId);
   const fieldsContainer = document.getElementById("fieldsContainer");
   if (!template || !fieldsContainer) {
     return;
@@ -301,6 +309,8 @@ function addActionSetField(field) {
   if (fieldType === "select") {
     const valueType = ["value", "text", "number"].includes(field?.valueType) ? field.valueType : "value";
     clone.querySelector(".field-value-type").value = valueType;
+  } else if (fieldType === "toggle") {
+    clone.querySelector(".field-value").value = field?.value === true ? "checked" : "unchecked";
   }
 
   fieldsContainer.appendChild(clone);
@@ -319,7 +329,7 @@ function populateActionSetForm(item) {
     values.forEach((item) => {
       addActionSetField({
         ...item,
-        type: item?.type === "select" ? "select" : "textbox"
+        type: ["select", "toggle"].includes(item?.type) ? item.type : "textbox"
       });
     });
   }
