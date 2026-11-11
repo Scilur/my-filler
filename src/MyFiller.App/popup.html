@@ -123,8 +123,13 @@
   </div>
   <div id="radioFieldTemplate" hidden>
     <div class="frm-field radio-field" data-field-type="radio">
-      <input type="text" class="field-selector form-control form-control-sm" placeholder="radio group selector" />
-      <input type="text" class="field-value form-control form-control-sm" placeholder="radio value" />
+      <input type="text" class="field-selector form-control form-control-sm" placeholder="radio CSS selector" />
+      <select class="field-value-type form-select form-select-sm" aria-label="Select radio by">
+        <option value="value">Value</option>
+        <option value="text">Text</option>
+        <option value="number">Number</option>
+      </select>
+      <input type="text" class="field-value form-control form-control-sm" placeholder="value, text or number" />
       <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
     </div>
   </div>

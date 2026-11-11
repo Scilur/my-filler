@@ -21,6 +21,9 @@ function loadContentScript(targetsBySelector) {
     },
     HTMLInputElement: FakeHTMLInputElement,
     Event,
+    getComputedStyle(label) {
+      return label.style || {};
+    },
     $(selector) {
       const targets = targetsBySelector[selector] || [];
       return {
@@ -284,7 +287,8 @@ test("editing and saving ActionSet fields preserves all supported types and lega
       { type: "toggle", selector: "#enabled", value: true },
       { type: "toggle", selector: "#archived", value: false },
       { type: "select", selector: "#country", valueType: "text", value: "Canada" },
-      { type: "radio", selector: "input[name='choice']", value: "selected" },
+      { type: "radio", selector: "input[name='choice']", valueType: "text", value: "Selected option" },
+      { type: "radio", selector: "#choice", value: "2" },
       { selector: "#name", value: "Ada" }
     ]
   };
@@ -294,11 +298,88 @@ test("editing and saving ActionSet fields preserves all supported types and lega
   const firstSaveValues = JSON.parse(JSON.stringify(firstSave.values));
   assert.deepEqual(firstSaveValues, original.values.map(field => ({
     ...field,
-    type: field.type || "textbox"
+    type: field.type || "textbox",
+    ...(field.type === "radio" && !field.valueType ? { valueType: "value" } : {})
   })));
 
   state.fields = [];
   context.populateActionSetForm(firstSave);
   const secondSave = context.readActionSetFromForm();
   assert.deepEqual(JSON.parse(JSON.stringify(secondSave.values)), firstSaveValues);
+});
+
+function createRadio(value, labels = [], checked = false) {
+  return new class extends FakeHTMLInputElement {
+    constructor() {
+      super();
+      this.type = "radio";
+      this.value = value;
+      this.labels = labels;
+      this.checked = checked;
+      this.events = [];
+    }
+    dispatchEvent(event) {
+      this.events.push(event.type);
+    }
+  }();
+}
+
+function createLabel(text, visible = true, style = {}) {
+  return {
+    innerText: text,
+    style,
+    getClientRects() {
+      return visible ? [this] : [];
+    }
+  };
+}
+
+test("radio Text criterion matches visible labels associated with each radio", () => {
+  const first = createRadio("a", [createLabel("First choice")]);
+  const selected = createRadio("b", [createLabel("Second choice", true, { display: "inline" })]);
+  const hidden = createRadio("c", [createLabel("Second choice", false)]);
+  const listener = loadContentScript({ "input[name='choice']": [first, selected, hidden] });
+  let response;
+  listener({ action: "FILL_STORED_DATA_BEGIN", payload: {
+    values: [{ type: "radio", selector: "input[name='choice']", valueType: "text", value: " Second   choice " }]
+  } }, null, value => { response = value; });
+
+  assert.equal(first.checked, false);
+  assert.equal(selected.checked, true);
+  assert.equal(hidden.checked, false);
+  assert.deepEqual(selected.events, ["input", "change"]);
+  assert.deepEqual(hidden.events, []);
+  assert.equal(response.status, "Success!");
+});
+
+test("radio Number criterion selects a 1-based position among selector matches", () => {
+  const first = createRadio("a");
+  const second = createRadio("b");
+  const third = createRadio("c");
+  const listener = loadContentScript({ "#choices input": [first, second, third] });
+  let response;
+
+  listener({ action: "FILL_STORED_DATA_BEGIN", payload: {
+    values: [{ type: "radio", selector: "#choices input", valueType: "number", value: "2" }]
+  } }, null, value => { response = value; });
+
+  assert.deepEqual([first.checked, second.checked, third.checked], [false, true, false]);
+  assert.deepEqual(second.events, ["input", "change"]);
+  assert.equal(response.status, "Success!");
+});
+
+test("invalid radio Number criterion leaves all radios unchanged", () => {
+  const first = createRadio("a");
+  const second = createRadio("b", [], true);
+  const listener = loadContentScript({ "#choices": [first, second] });
+  let response;
+
+  listener({ action: "FILL_STORED_DATA_BEGIN", payload: {
+    values: [{ type: "radio", selector: "#choices", valueType: "number", value: "0" }]
+  } }, null, value => { response = value; });
+
+  assert.deepEqual([first.checked, second.checked], [false, true]);
+  assert.deepEqual(first.events, []);
+  assert.deepEqual(second.events, []);
+  assert.match(response.status, /radio number "0" is outside 1-2/);
 });

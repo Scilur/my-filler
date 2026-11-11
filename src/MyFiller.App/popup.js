@@ -290,6 +290,11 @@ function readActionSetFromForm() {
       pageData.values.push({ type: fieldType, selector: fieldSelector, valueType, value: fieldValue });
     } else if (fieldType === "toggle") {
       pageData.values.push({ type: fieldType, selector: fieldSelector, value: fieldValue === "checked" });
+    } else if (fieldType === "radio") {
+      const valueType = ["value", "text", "number"].includes($(this).find(".field-value-type").val())
+        ? $(this).find(".field-value-type").val()
+        : "value";
+      pageData.values.push({ type: fieldType, selector: fieldSelector, valueType, value: fieldValue });
     } else {
       pageData.values.push({ type: fieldType, selector: fieldSelector, value: fieldValue });
     }
@@ -312,6 +317,9 @@ function addActionSetField(field) {
   clone.querySelector(".field-value").value = field?.value ?? "";
 
   if (fieldType === "select") {
+    const valueType = ["value", "text", "number"].includes(field?.valueType) ? field.valueType : "value";
+    clone.querySelector(".field-value-type").value = valueType;
+  } else if (fieldType === "radio") {
     const valueType = ["value", "text", "number"].includes(field?.valueType) ? field.valueType : "value";
     clone.querySelector(".field-value-type").value = valueType;
   } else if (fieldType === "toggle") {

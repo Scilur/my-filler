@@ -32,7 +32,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           checkboxErrors.push(error);
         }
       } else if (item.type === "radio") {
-        const error = setRadioValue(selector, value);
+        const error = setRadioValue(selector, item.valueType, value);
         if (error) {
           radioErrors.push(error);
         }
@@ -127,7 +127,12 @@ function setCheckboxValue(selector, value) {
   return error;
 }
 
-function setRadioValue(selector, value) {
+function setRadioValue(selector, valueType, value) {
+  const matchType = valueType || "value";
+  if (!["value", "text", "number"].includes(matchType)) {
+    return `invalid radio match type "${matchType}"`;
+  }
+
   const targets = $(selector);
   if (targets.length === 0) {
     return `no element matched "${selector}"`;
@@ -143,16 +148,35 @@ function setRadioValue(selector, value) {
     return error;
   }
 
-  const expectedValue = String(value ?? "");
   const matches = [];
-  targets.each(function() {
-    if (this.value === expectedValue) {
-      matches.push(this);
+  const radios = [];
+  targets.each(function() { radios.push(this); });
+  if (matchType === "number") {
+    const numberText = String(value ?? "").trim();
+    const radioNumber = Number(numberText);
+    if (!/^[1-9]\d*$/.test(numberText) || !Number.isSafeInteger(radioNumber) || radioNumber > radios.length) {
+      return `radio number "${numberText}" is outside 1-${radios.length}`;
     }
-  });
+    matches.push(radios[radioNumber - 1]);
+  } else if (matchType === "text") {
+    const expectedText = normalizeRadioText(value);
+    radios.forEach(radio => {
+      const labels = radio.labels ? Array.from(radio.labels) : [];
+      if (labels.some(label => isVisibleRadioLabel(label) && normalizeRadioText(label.innerText ?? label.textContent) === expectedText)) {
+        matches.push(radio);
+      }
+    });
+  } else {
+    const expectedValue = String(value ?? "");
+    radios.forEach(radio => {
+      if (radio.value === expectedValue) {
+        matches.push(radio);
+      }
+    });
+  }
 
   if (matches.length === 0) {
-    return `no radio matched value "${expectedValue}"`;
+    return `no radio matched ${matchType === "text" ? "text" : "value"} "${value}"`;
   }
 
   matches.forEach(radio => {
@@ -161,6 +185,23 @@ function setRadioValue(selector, value) {
   });
 
   return null;
+}
+
+function normalizeRadioText(value) {
+  return String(value ?? "").trim().replace(/\s+/g, " ");
+}
+
+function isVisibleRadioLabel(label) {
+  if (typeof label.getClientRects === "function" && label.getClientRects().length === 0) {
+    return false;
+  }
+  if (typeof getComputedStyle === "function") {
+    const style = getComputedStyle(label);
+    if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse" || style.opacity === "0") {
+      return false;
+    }
+  }
+  return true;
 }
 
 function dispatchFormChangeEvents(element) {
