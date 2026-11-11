@@ -41,6 +41,11 @@ $(document).ready(async function() {
     addActionSetField({ type: "toggle", value: false });
   });
 
+  $("#btnAddRadio").on("click", function(e) {
+    e.preventDefault();
+    addActionSetField({ type: "radio" });
+  });
+
   $("#btnSaveActionSet").on("click", async function(e) {
     e.preventDefault();
 
@@ -276,7 +281,7 @@ function readActionSetFromForm() {
   };
 
   $("#fieldsContainer").find(".frm-field").each(function() {
-    const fieldType = ["select", "toggle"].includes(this.dataset.fieldType) ? this.dataset.fieldType : "textbox";
+    const fieldType = ["select", "toggle", "radio"].includes(this.dataset.fieldType) ? this.dataset.fieldType : "textbox";
     const fieldSelector = $(this).find(".field-selector").val();
     const fieldValue = $(this).find(".field-value").val();
 
@@ -294,8 +299,8 @@ function readActionSetFromForm() {
 }
 
 function addActionSetField(field) {
-  const fieldType = ["select", "toggle"].includes(field?.type) ? field.type : "textbox";
-  const templateId = fieldType === "select" ? "selectFieldTemplate" : fieldType === "toggle" ? "toggleFieldTemplate" : "fieldTemplate";
+  const fieldType = ["select", "toggle", "radio"].includes(field?.type) ? field.type : "textbox";
+  const templateId = fieldType === "select" ? "selectFieldTemplate" : fieldType === "toggle" ? "toggleFieldTemplate" : fieldType === "radio" ? "radioFieldTemplate" : "fieldTemplate";
   const template = document.getElementById(templateId);
   const fieldsContainer = document.getElementById("fieldsContainer");
   if (!template || !fieldsContainer) {
@@ -329,7 +334,7 @@ function populateActionSetForm(item) {
     values.forEach((item) => {
       addActionSetField({
         ...item,
-        type: ["select", "toggle"].includes(item?.type) ? item.type : "textbox"
+        type: ["select", "toggle", "radio"].includes(item?.type) ? item.type : "textbox"
       });
     });
   }

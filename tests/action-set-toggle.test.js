@@ -72,7 +72,8 @@ function createPopupContext() {
   const templateTypes = {
     fieldTemplate: "textbox",
     selectFieldTemplate: "select",
-    toggleFieldTemplate: "toggle"
+    toggleFieldTemplate: "toggle",
+    radioFieldTemplate: "radio"
   };
   const document = {
     getElementById(id) {
@@ -206,7 +207,75 @@ test("checkbox toggle reports selectors that do not match checkboxes", () => {
   assert.match(response.status, /not a checkbox/);
 });
 
-test("editing and saving toggle fields preserves checked and unchecked values and legacy fields", () => {
+test("radio fields select only the input with the stored value and dispatch form events", () => {
+  class Radio extends FakeHTMLInputElement {
+    constructor(value) {
+      super();
+      this.type = "radio";
+      this.value = value;
+      this.checked = false;
+      this.events = [];
+    }
+    dispatchEvent(event) {
+      this.events.push(event.type);
+    }
+  }
+
+  const first = new Radio("first");
+  const selected = new Radio("selected");
+  const listener = loadContentScript({ "input[name='choice']": [first, selected] });
+  let response;
+  listener({ action: "FILL_STORED_DATA_BEGIN", payload: {
+    values: [{ type: "radio", selector: "input[name='choice']", value: "selected" }]
+  } }, null, value => { response = value; });
+
+  assert.equal(first.checked, false);
+  assert.equal(selected.checked, true);
+  assert.deepEqual(first.events, []);
+  assert.deepEqual(selected.events, ["input", "change"]);
+  assert.equal(response.status, "Success!");
+});
+
+test("radio fields with no matching value leave every radio unchanged", () => {
+  class Radio extends FakeHTMLInputElement {
+    constructor(value, checked) {
+      super();
+      this.type = "radio";
+      this.value = value;
+      this.checked = checked;
+      this.events = [];
+    }
+    dispatchEvent(event) {
+      this.events.push(event.type);
+    }
+  }
+
+  const first = new Radio("first", false);
+  const second = new Radio("second", true);
+  const listener = loadContentScript({ "#choice": [first, second] });
+  let response;
+  listener({ action: "FILL_STORED_DATA_BEGIN", payload: {
+    values: [{ type: "radio", selector: "#choice", value: "missing" }]
+  } }, null, value => { response = value; });
+
+  assert.equal(first.checked, false);
+  assert.equal(second.checked, true);
+  assert.deepEqual(first.events, []);
+  assert.deepEqual(second.events, []);
+  assert.match(response.status, /no radio matched value "missing"/);
+});
+
+test("radio fields report selectors that match non-radio elements", () => {
+  const listener = loadContentScript({ "#choice": [{ value: "selected" }] });
+  let response;
+  listener({ action: "FILL_STORED_DATA_BEGIN", payload: {
+    values: [{ type: "radio", selector: "#choice", value: "selected" }]
+  } }, null, value => { response = value; });
+
+  assert.match(response.status, /not a radio input/);
+});
+
+test("editing and saving ActionSet fields preserves all supported types and legacy fields", () => {
   const { context, state } = createPopupContext();
   const original = {
     id: "action-set",
@@ -215,6 +284,7 @@ test("editing and saving toggle fields preserves checked and unchecked values an
       { type: "toggle", selector: "#enabled", value: true },
       { type: "toggle", selector: "#archived", value: false },
       { type: "select", selector: "#country", valueType: "text", value: "Canada" },
+      { type: "radio", selector: "input[name='choice']", value: "selected" },
       { selector: "#name", value: "Ada" }
     ]
   };
@@ -222,9 +292,9 @@ test("editing and saving toggle fields preserves checked and unchecked values an
   context.populateActionSetForm(original);
   const firstSave = context.readActionSetFromForm();
   const firstSaveValues = JSON.parse(JSON.stringify(firstSave.values));
-  assert.deepEqual(firstSaveValues, original.values.map((field, index) => ({
+  assert.deepEqual(firstSaveValues, original.values.map(field => ({
     ...field,
-    type: field.type || (index === 3 ? "textbox" : field.type)
+    type: field.type || "textbox"
   })));
 
   state.fields = [];

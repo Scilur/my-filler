@@ -18,6 +18,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     const errors = [];
     const checkboxErrors = [];
+    const radioErrors = [];
     values.forEach((item) => {
       const { selector, value } = item;
       if (item.type === "select") {
@@ -30,17 +31,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (error) {
           checkboxErrors.push(error);
         }
+      } else if (item.type === "radio") {
+        const error = setRadioValue(selector, value);
+        if (error) {
+          radioErrors.push(error);
+        }
       } else {
         $(selector).val(value);
       }
     });
 
-    const allErrors = [...errors, ...checkboxErrors];
-    const errorType = errors.length && checkboxErrors.length
+    const allErrors = [...errors, ...checkboxErrors, ...radioErrors];
+    const errorType = [errors, checkboxErrors, radioErrors].filter(group => group.length).length > 1
       ? "field values"
       : errors.length
         ? "select value"
-        : "checkbox state";
+        : checkboxErrors.length
+          ? "checkbox state"
+          : "radio value";
     sendResponse({
       status: allErrors.length ? `Unable to set ${errorType}: ${allErrors.join("; ")}` : "Success!"
     });
@@ -117,6 +125,42 @@ function setCheckboxValue(selector, value) {
   });
 
   return error;
+}
+
+function setRadioValue(selector, value) {
+  const targets = $(selector);
+  if (targets.length === 0) {
+    return `no element matched "${selector}"`;
+  }
+
+  let error = null;
+  targets.each(function() {
+    if (!(this instanceof HTMLInputElement) || this.type !== "radio") {
+      error = `element matched by "${selector}" is not a radio input`;
+    }
+  });
+  if (error) {
+    return error;
+  }
+
+  const expectedValue = String(value ?? "");
+  const matches = [];
+  targets.each(function() {
+    if (this.value === expectedValue) {
+      matches.push(this);
+    }
+  });
+
+  if (matches.length === 0) {
+    return `no radio matched value "${expectedValue}"`;
+  }
+
+  matches.forEach(radio => {
+    radio.checked = true;
+    dispatchFormChangeEvents(radio);
+  });
+
+  return null;
 }
 
 function dispatchFormChangeEvents(element) {
