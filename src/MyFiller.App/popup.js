@@ -41,6 +41,11 @@ $(document).ready(async function() {
     addActionSetField({ type: "toggle", value: false });
   });
 
+  $("#btnAddRadio").on("click", function(e) {
+    e.preventDefault();
+    addActionSetField({ type: "radio" });
+  });
+
   $("#btnSaveActionSet").on("click", async function(e) {
     e.preventDefault();
 
@@ -276,7 +281,7 @@ function readActionSetFromForm() {
   };
 
   $("#fieldsContainer").find(".frm-field").each(function() {
-    const fieldType = ["select", "toggle"].includes(this.dataset.fieldType) ? this.dataset.fieldType : "textbox";
+    const fieldType = ["select", "toggle", "radio"].includes(this.dataset.fieldType) ? this.dataset.fieldType : "textbox";
     const fieldSelector = $(this).find(".field-selector").val();
     const fieldValue = $(this).find(".field-value").val();
 
@@ -285,6 +290,11 @@ function readActionSetFromForm() {
       pageData.values.push({ type: fieldType, selector: fieldSelector, valueType, value: fieldValue });
     } else if (fieldType === "toggle") {
       pageData.values.push({ type: fieldType, selector: fieldSelector, value: fieldValue === "checked" });
+    } else if (fieldType === "radio") {
+      const valueType = ["value", "text", "number"].includes($(this).find(".field-value-type").val())
+        ? $(this).find(".field-value-type").val()
+        : "value";
+      pageData.values.push({ type: fieldType, selector: fieldSelector, valueType, value: fieldValue });
     } else {
       pageData.values.push({ type: fieldType, selector: fieldSelector, value: fieldValue });
     }
@@ -294,8 +304,8 @@ function readActionSetFromForm() {
 }
 
 function addActionSetField(field) {
-  const fieldType = ["select", "toggle"].includes(field?.type) ? field.type : "textbox";
-  const templateId = fieldType === "select" ? "selectFieldTemplate" : fieldType === "toggle" ? "toggleFieldTemplate" : "fieldTemplate";
+  const fieldType = ["select", "toggle", "radio"].includes(field?.type) ? field.type : "textbox";
+  const templateId = fieldType === "select" ? "selectFieldTemplate" : fieldType === "toggle" ? "toggleFieldTemplate" : fieldType === "radio" ? "radioFieldTemplate" : "fieldTemplate";
   const template = document.getElementById(templateId);
   const fieldsContainer = document.getElementById("fieldsContainer");
   if (!template || !fieldsContainer) {
@@ -307,6 +317,9 @@ function addActionSetField(field) {
   clone.querySelector(".field-value").value = field?.value ?? "";
 
   if (fieldType === "select") {
+    const valueType = ["value", "text", "number"].includes(field?.valueType) ? field.valueType : "value";
+    clone.querySelector(".field-value-type").value = valueType;
+  } else if (fieldType === "radio") {
     const valueType = ["value", "text", "number"].includes(field?.valueType) ? field.valueType : "value";
     clone.querySelector(".field-value-type").value = valueType;
   } else if (fieldType === "toggle") {
@@ -329,7 +342,7 @@ function populateActionSetForm(item) {
     values.forEach((item) => {
       addActionSetField({
         ...item,
-        type: ["select", "toggle"].includes(item?.type) ? item.type : "textbox"
+        type: ["select", "toggle", "radio"].includes(item?.type) ? item.type : "textbox"
       });
     });
   }

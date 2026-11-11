@@ -167,13 +167,15 @@ button.button-custom-small {
     display: flex;
     align-items: center;
     justify-content: space-between;
+    flex-wrap: wrap;
     margin-top: 8px;
     column-gap: 6px;
 }
 
 #btnAddField,
 #btnAddSelectValue,
-#btnAddToggle {
+#btnAddToggle,
+#btnAddRadio {
     width: auto;
     min-width: 110px;
     white-space: nowrap;

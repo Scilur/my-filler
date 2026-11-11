@@ -18,6 +18,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
 
     const errors = [];
     const checkboxErrors = [];
+    const radioErrors = [];
     values.forEach((item) => {
       const { selector, value } = item;
       if (item.type === "select") {
@@ -30,17 +31,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (error) {
           checkboxErrors.push(error);
         }
+      } else if (item.type === "radio") {
+        const error = setRadioValue(selector, item.valueType, value);
+        if (error) {
+          radioErrors.push(error);
+        }
       } else {
         $(selector).val(value);
       }
     });
 
-    const allErrors = [...errors, ...checkboxErrors];
-    const errorType = errors.length && checkboxErrors.length
+    const allErrors = [...errors, ...checkboxErrors, ...radioErrors];
+    const errorType = [errors, checkboxErrors, radioErrors].filter(group => group.length).length > 1
       ? "field values"
       : errors.length
         ? "select value"
-        : "checkbox state";
+        : checkboxErrors.length
+          ? "checkbox state"
+          : "radio value";
     sendResponse({
       status: allErrors.length ? `Unable to set ${errorType}: ${allErrors.join("; ")}` : "Success!"
     });
@@ -117,6 +125,83 @@ function setCheckboxValue(selector, value) {
   });
 
   return error;
+}
+
+function setRadioValue(selector, valueType, value) {
+  const matchType = valueType || "value";
+  if (!["value", "text", "number"].includes(matchType)) {
+    return `invalid radio match type "${matchType}"`;
+  }
+
+  const targets = $(selector);
+  if (targets.length === 0) {
+    return `no element matched "${selector}"`;
+  }
+
+  let error = null;
+  targets.each(function() {
+    if (!(this instanceof HTMLInputElement) || this.type !== "radio") {
+      error = `element matched by "${selector}" is not a radio input`;
+    }
+  });
+  if (error) {
+    return error;
+  }
+
+  const matches = [];
+  const radios = [];
+  targets.each(function() { radios.push(this); });
+  if (matchType === "number") {
+    const numberText = String(value ?? "").trim();
+    const radioNumber = Number(numberText);
+    if (!/^[1-9]\d*$/.test(numberText) || !Number.isSafeInteger(radioNumber) || radioNumber > radios.length) {
+      return `radio number "${numberText}" is outside 1-${radios.length}`;
+    }
+    matches.push(radios[radioNumber - 1]);
+  } else if (matchType === "text") {
+    const expectedText = normalizeRadioText(value);
+    radios.forEach(radio => {
+      const labels = radio.labels ? Array.from(radio.labels) : [];
+      if (labels.some(label => isVisibleRadioLabel(label) && normalizeRadioText(label.innerText ?? label.textContent) === expectedText)) {
+        matches.push(radio);
+      }
+    });
+  } else {
+    const expectedValue = String(value ?? "");
+    radios.forEach(radio => {
+      if (radio.value === expectedValue) {
+        matches.push(radio);
+      }
+    });
+  }
+
+  if (matches.length === 0) {
+    return `no radio matched ${matchType === "text" ? "text" : "value"} "${value}"`;
+  }
+
+  matches.forEach(radio => {
+    radio.checked = true;
+    dispatchFormChangeEvents(radio);
+  });
+
+  return null;
+}
+
+function normalizeRadioText(value) {
+  return String(value ?? "").trim().replace(/\s+/g, " ");
+}
+
+function isVisibleRadioLabel(label) {
+  if (typeof label.getClientRects === "function" && label.getClientRects().length === 0) {
+    return false;
+  }
+  if (typeof getComputedStyle === "function") {
+    const style = getComputedStyle(label);
+    if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse" || style.opacity === "0") {
+      return false;
+    }
+  }
+  return true;
 }
 
 function dispatchFormChangeEvents(element) {

@@ -60,6 +60,7 @@
                 <a href="#" id="btnAddField" class="button-custom-small href-button-circle-sm green-circle">Add Textbox Value</a>
                 <a href="#" id="btnAddSelectValue" class="button-custom-small href-button-circle-sm green-circle">Add Select Value</a>
                 <a href="#" id="btnAddToggle" class="button-custom-small href-button-circle-sm green-circle">Add Toggle</a>
+                <a href="#" id="btnAddRadio" class="button-custom-small href-button-circle-sm green-circle">Add Radio</a>
                 <a href="#" id="btnSaveActionSet" class="button-custom-small href-button-circle-sm blue-circle">Save</a>
                 <div class="action-buttons">
                   <a href="#" id="btnClearActionSet" class="button-custom-small href-button-circle-sm yellow-circle">Clear</a>
@@ -117,6 +118,18 @@
         <option value="unchecked">Unchecked</option>
         <option value="checked">Checked</option>
       </select>
+      <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
+    </div>
+  </div>
+  <div id="radioFieldTemplate" hidden>
+    <div class="frm-field radio-field" data-field-type="radio">
+      <input type="text" class="field-selector form-control form-control-sm" placeholder="radio CSS selector" />
+      <select class="field-value-type form-select form-select-sm" aria-label="Select radio by">
+        <option value="value">Value</option>
+        <option value="text">Text</option>
+        <option value="number">Number</option>
+      </select>
+      <input type="text" class="field-value form-control form-control-sm" placeholder="value, text or number" />
       <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
     </div>
   </div>
