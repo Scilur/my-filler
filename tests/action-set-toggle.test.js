@@ -140,6 +140,26 @@ function createPopupContext() {
   return { context, state };
 }
 
+test("field templates show an accessible icon for each supported type", () => {
+  const popupHtml = fs.readFileSync(path.join(appPath, "popup.html"), "utf8");
+  const templates = {
+    fieldTemplate: ["textbox", "Text field", "input-cursor-text"],
+    selectFieldTemplate: ["select", "Select field", "menu-button-wide"],
+    toggleFieldTemplate: ["toggle", "Checkbox field", "toggle-on"],
+    radioFieldTemplate: ["radio", "Radio field", "ui-radios"]
+  };
+
+  for (const [templateId, [type, label, icon]] of Object.entries(templates)) {
+    const template = popupHtml.match(new RegExp(
+      `<div id="${templateId}" hidden>\\s*<div class="[^"]*frm-field[^"]*" data-field-type="${type}">([\\s\\S]*?)<\\/div>\\s*<\\/div>`
+    ));
+    assert.ok(template, `expected a ${type} field template`);
+    assert.match(template[1], new RegExp(
+      `<span class="field-type-icon" role="img" aria-label="${label}" title="${label}">\\s*<i class="bi bi-${icon}" aria-hidden="true"><\\/i>\\s*<\\/span>`
+    ));
+  }
+});
+
 test("checkbox toggle applies the stored boolean state and dispatches form events", () => {
   class Checkbox extends FakeHTMLInputElement {
     constructor() {
