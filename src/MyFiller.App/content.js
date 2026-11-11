@@ -17,6 +17,7 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     }
 
     const errors = [];
+    const checkboxErrors = [];
     values.forEach((item) => {
       const { selector, value } = item;
       if (item.type === "select") {
@@ -24,13 +25,24 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         if (error) {
           errors.push(error);
         }
+      } else if (item.type === "toggle") {
+        const error = setCheckboxValue(selector, value);
+        if (error) {
+          checkboxErrors.push(error);
+        }
       } else {
         $(selector).val(value);
       }
     });
 
+    const allErrors = [...errors, ...checkboxErrors];
+    const errorType = errors.length && checkboxErrors.length
+      ? "field values"
+      : errors.length
+        ? "select value"
+        : "checkbox state";
     sendResponse({
-      status: errors.length ? `Unable to set select value: ${errors.join("; ")}` : "Success!"
+      status: allErrors.length ? `Unable to set ${errorType}: ${allErrors.join("; ")}` : "Success!"
     });
   }
   
@@ -77,9 +89,37 @@ function setSelectValue(selector, valueType, value) {
     }
 
     this.selectedIndex = optionIndex;
-    this.dispatchEvent(new Event("input", { bubbles: true }));
-    this.dispatchEvent(new Event("change", { bubbles: true }));
+    dispatchFormChangeEvents(this);
   });
 
   return error;
+}
+
+function setCheckboxValue(selector, value) {
+  if (typeof value !== "boolean") {
+    return `invalid checkbox state "${value}"`;
+  }
+
+  const targets = $(selector);
+  if (targets.length === 0) {
+    return `no element matched "${selector}"`;
+  }
+
+  let error = null;
+  targets.each(function() {
+    if (!(this instanceof HTMLInputElement) || this.type !== "checkbox") {
+      error = `element matched by "${selector}" is not a checkbox`;
+      return;
+    }
+
+    this.checked = value;
+    dispatchFormChangeEvents(this);
+  });
+
+  return error;
+}
+
+function dispatchFormChangeEvents(element) {
+  element.dispatchEvent(new Event("input", { bubbles: true }));
+  element.dispatchEvent(new Event("change", { bubbles: true }));
 }
