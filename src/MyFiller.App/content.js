@@ -19,9 +19,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     const errors = [];
     const checkboxErrors = [];
     const radioErrors = [];
+    const clickErrors = [];
     values.forEach((item) => {
       const { selector, value } = item;
-      if (item.type === "select") {
+      if (item.type === "click") {
+        const error = clickElements(selector);
+        if (error) {
+          clickErrors.push(error);
+        }
+      } else if (item.type === "select") {
         const error = setSelectValue(selector, item.valueType, value);
         if (error) {
           errors.push(error);
@@ -41,14 +47,16 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       }
     });
 
-    const allErrors = [...errors, ...checkboxErrors, ...radioErrors];
-    const errorType = [errors, checkboxErrors, radioErrors].filter(group => group.length).length > 1
+    const allErrors = [...errors, ...checkboxErrors, ...radioErrors, ...clickErrors];
+    const errorType = [errors, checkboxErrors, radioErrors, clickErrors].filter(group => group.length).length > 1
       ? "field values"
       : errors.length
         ? "select value"
         : checkboxErrors.length
           ? "checkbox state"
-          : "radio value";
+          : radioErrors.length
+            ? "radio value"
+            : "click action";
     sendResponse({
       status: allErrors.length ? `Unable to set ${errorType}: ${allErrors.join("; ")}` : "Success!"
     });
@@ -98,6 +106,34 @@ function setSelectValue(selector, valueType, value) {
 
     this.selectedIndex = optionIndex;
     dispatchFormChangeEvents(this);
+  });
+
+  return error;
+}
+
+function clickElements(selector) {
+  if (typeof selector !== "string" || !selector.trim()) {
+    return "target selector is empty";
+  }
+
+  let targets;
+  try {
+    targets = $(selector);
+  } catch {
+    return `invalid target selector "${selector}"`;
+  }
+
+  if (targets.length === 0) {
+    return `no element matched "${selector}"`;
+  }
+
+  let error = null;
+  targets.each(function() {
+    if (typeof this.click !== "function") {
+      error = `element matched by "${selector}" cannot be clicked`;
+      return;
+    }
+    this.click();
   });
 
   return error;

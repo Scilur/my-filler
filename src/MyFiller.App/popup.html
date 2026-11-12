@@ -64,6 +64,9 @@
                   <a href="#" id="btnAddToggle" class="button-custom-small href-button-circle-sm green-circle">Add Toggle</a>
                   <a href="#" id="btnAddRadio" class="button-custom-small href-button-circle-sm green-circle">Add Radio</a>
                 </div>
+                <div class="field-add-click">
+                  <a href="#" id="btnAddClick" class="button-custom-small href-button-circle-sm darker-green-circle">Add Click</a>
+                </div>
               </div>
               <div class="action-row">
                 <a href="#" id="btnSaveActionSet" class="button-custom-small href-button-circle-sm blue-circle">Save</a>
@@ -144,6 +147,14 @@
       </select>
       <input type="text" class="field-value form-control form-control-sm" placeholder="value, text or number" />
       <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
+    </div>
+    <div id="clickFieldTemplate" hidden>
+      <div class="frm-field click-field" data-field-type="click">
+        <span class="field-order" role="img" aria-label="Field 1">1.</span>
+        <span class="field-type-icon click-field-icon" role="img" aria-label="Click action" title="Click action"><i class="bi bi-cursor-fill" aria-hidden="true"></i></span>
+        <input type="text" class="field-selector form-control form-control-sm" aria-label="Click target CSS selector" placeholder="target CSS selector" />
+        <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
+      </div>
     </div>
   </div>
   <!-- TEMPLATES -->
