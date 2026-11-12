@@ -75,6 +75,9 @@ button.button-custom-small {
     color: #555;
     font-size: 14px;
 }
+.click-field-icon {
+    color: #0d6efd;
+}
 .field-order {
     color: #555;
     flex: 0 0 auto;
@@ -201,6 +204,25 @@ button.button-custom-small {
     min-width: 0;
     white-space: nowrap;
     margin: 0;
+}
+
+.field-add-click {
+    margin-top: 6px;
+}
+
+.field-add-click .button-custom-small {
+    min-width: 90px;
+    width: auto;
+    white-space: nowrap;
+}
+
+.darker-green-circle {
+    background-color: #218838;
+    color: #fff;
+}
+
+.darker-green-circle:hover {
+    background-color: #1b6e2d;
 }
 
 .action-row {
