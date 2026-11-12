@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const appPath = path.join(__dirname, "..", "src", "MyFiller.App");
 class FakeHTMLInputElement {}
 
-function loadContentScript(targetsBySelector) {
+function loadContentScript(targetsBySelector, executionOrder = []) {
   let messageListener;
   const context = {
     chrome: {
@@ -32,7 +32,10 @@ function loadContentScript(targetsBySelector) {
           targets.forEach(target => callback.call(target));
         },
         val(value) {
-          targets.forEach(target => { target.value = value; });
+          targets.forEach(target => {
+            executionOrder.push(selector);
+            target.value = value;
+          });
         }
       };
     }
@@ -51,6 +54,12 @@ function createPopupContext() {
 
   function createField(type) {
     const controls = {
+      ".field-order": {
+        textContent: "",
+        setAttribute(name, value) {
+          this[name] = value;
+        }
+      },
       ".field-selector": { value: "" },
       ".field-value": { value: "" },
       ".field-value-type": { value: "" }
@@ -154,10 +163,25 @@ test("field templates show an accessible icon for each supported type", () => {
       `<div id="${templateId}" hidden>\\s*<div class="[^"]*frm-field[^"]*" data-field-type="${type}">([\\s\\S]*?)<\\/div>\\s*<\\/div>`
     ));
     assert.ok(template, `expected a ${type} field template`);
+    assert.match(template[1], /<span class="field-order" role="img" aria-label="Field 1">1\.<\/span>\s*<span class="field-type-icon"/);
     assert.match(template[1], new RegExp(
       `<span class="field-type-icon" role="img" aria-label="${label}" title="${label}">\\s*<i class="bi bi-${icon}" aria-hidden="true"><\\/i>\\s*<\\/span>`
     ));
   }
+});
+
+test("ActionSet field numbers follow the current DOM order", () => {
+  const { context, state } = createPopupContext();
+  context.addActionSetField({ type: "textbox" });
+  context.addActionSetField({ type: "select" });
+  context.addActionSetField({ type: "toggle" });
+
+  assert.deepEqual(state.fields.map(field => field.querySelector(".field-order").textContent), ["1.", "2.", "3."]);
+
+  state.fields.splice(1, 1);
+  context.updateActionSetFieldNumbers();
+  assert.deepEqual(state.fields.map(field => field.querySelector(".field-order").textContent), ["1.", "2."]);
+  assert.deepEqual(state.fields.map(field => field.querySelector(".field-order")["aria-label"]), ["Field 1", "Field 2"]);
 });
 
 test("checkbox toggle applies the stored boolean state and dispatches form events", () => {
@@ -298,18 +322,73 @@ test("radio fields report selectors that match non-radio elements", () => {
   assert.match(response.status, /not a radio input/);
 });
 
+test("mixed field types are filled in their stored ActionSet order", () => {
+  class FormControl extends FakeHTMLInputElement {
+    constructor(type, value = "") {
+      super();
+      this.type = type;
+      this.value = value;
+      this.checked = false;
+      this.events = [];
+    }
+    dispatchEvent(event) {
+      this.events.push(event.type);
+      if (event.type === "input") executionOrder.push(this.selector);
+    }
+  }
+
+  const executionOrder = [];
+  const textbox1 = { value: "", selector: "#txt1" };
+  const select = {
+    tagName: "SELECT",
+    options: [{ value: "value2", text: "Value 2" }],
+    selectedIndex: -1,
+    selector: "#sel1",
+    dispatchEvent(event) {
+      if (event.type === "input") executionOrder.push(this.selector);
+    }
+  };
+  const toggle = new FormControl("checkbox");
+  toggle.selector = "#toggle1";
+  const radio = new FormControl("radio", "choice");
+  radio.selector = "#radio1";
+  const textbox2 = { value: "", selector: "#txt2" };
+  const listener = loadContentScript({
+    "#txt1": [textbox1],
+    "#sel1": [select],
+    "#toggle1": [toggle],
+    "#radio1": [radio],
+    "#txt2": [textbox2]
+  }, executionOrder);
+
+  let response;
+  listener({ action: "FILL_STORED_DATA_BEGIN", payload: { values: [
+    { type: "textbox", selector: "#txt1", value: "value1" },
+    { type: "select", selector: "#sel1", valueType: "value", value: "value2" },
+    { type: "toggle", selector: "#toggle1", value: true },
+    { type: "radio", selector: "#radio1", value: "choice" },
+    { type: "textbox", selector: "#txt2", value: "value3" }
+  ] } }, null, value => { response = value; });
+
+  assert.deepEqual(executionOrder, ["#txt1", "#sel1", "#toggle1", "#radio1", "#txt2"]);
+  assert.deepEqual([textbox1.value, select.selectedIndex, toggle.checked, radio.checked, textbox2.value],
+    ["value1", 0, true, true, "value3"]);
+  assert.equal(response.status, "Success!");
+});
+
 test("editing and saving ActionSet fields preserves all supported types and legacy fields", () => {
   const { context, state } = createPopupContext();
   const original = {
     id: "action-set",
     name: "Example",
     values: [
-      { type: "toggle", selector: "#enabled", value: true },
-      { type: "toggle", selector: "#archived", value: false },
+      { type: "textbox", selector: "#name", value: "Ada" },
       { type: "select", selector: "#country", valueType: "text", value: "Canada" },
+      { type: "toggle", selector: "#enabled", value: true },
       { type: "radio", selector: "input[name='choice']", valueType: "text", value: "Selected option" },
+      { type: "toggle", selector: "#archived", value: false },
       { type: "radio", selector: "#choice", value: "2" },
-      { selector: "#name", value: "Ada" }
+      { selector: "#legacy", value: "legacy value" }
     ]
   };
 

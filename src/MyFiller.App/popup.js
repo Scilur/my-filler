@@ -72,6 +72,7 @@ $(document).ready(async function() {
   $("#fieldsContainer").on("click", ".btn-remove-field", function(e) {
     e.preventDefault();
     $(this).closest(".frm-field").remove();
+    updateActionSetFieldNumbers();
   });
 
   $('#btnSendLoginData').on('click', async () => {
@@ -327,6 +328,19 @@ function addActionSetField(field) {
   }
 
   fieldsContainer.appendChild(clone);
+  updateActionSetFieldNumbers();
+}
+
+function updateActionSetFieldNumbers() {
+  let fieldNumber = 0;
+  $("#fieldsContainer").find(".frm-field").each(function() {
+    fieldNumber += 1;
+    const orderLabel = this.querySelector(".field-order");
+    if (orderLabel) {
+      orderLabel.textContent = `${fieldNumber}.`;
+      orderLabel.setAttribute("aria-label", `Field ${fieldNumber}`);
+    }
+  });
 }
 
 function populateActionSetForm(item) {
