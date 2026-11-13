@@ -58,25 +58,12 @@ $(document).ready(async function() {
 
   $("#btnSaveActionSet").on("click", async function(e) {
     e.preventDefault();
-
-    var pageData = readActionSetFromForm();
-    await DRE.ActionSetRepository.upsert(pageData);
-    
-    updateGrid(tableShowAll);
-
-    $("#fieldsContainer").empty();
-    $("#divActionSetDetails").hide();
-    $("#btnActionSetCancel").hide();
-    $("#btnSetValues").show();
+    await saveActionSet();
   });
 
   $("#btnActionSetCancel").on("click", async function(e) {
     e.preventDefault();
-    $("#txtActionSetId").val("");
-    $("#fieldsContainer").empty();
-    $("#divActionSetDetails").hide();
-    $("#btnActionSetCancel").hide();
-    $("#btnSetValues").show();
+    cancelActionSetEdit();
   });
 
   $("#fieldsContainer").on("click", ".btn-remove-field", function(e) {
@@ -174,6 +161,21 @@ async function updateGrid(gridTable) {
   gridTable.setData(all);
 }
 
+async function saveActionSet() {
+  const pageData = readActionSetFromForm();
+  await DRE.ActionSetRepository.upsert(pageData);
+  $("#txtActionSetId").val(pageData.id);
+  await updateGrid(tableShowAll);
+}
+
+function cancelActionSetEdit() {
+  $("#txtActionSetId").val("");
+  $("#fieldsContainer").empty();
+  $("#divActionSetDetails").hide();
+  $("#btnActionSetCancel").hide();
+  $("#btnSetValues").show();
+}
+
 async function initTable(containerId) {
   const fullData = await DRE.ActionSetRepository.getAll();
   const all = fullData.map(item => actionSetEntityToGridItem(item));
@@ -197,11 +199,13 @@ function buildColumnsDefinition() {
   return [{ 
       title: "Name", 
       field: "name",
+      vertAlign: "middle",
       resizable:true
     }, { 
       title: "Pinned", 
       field: "isPinned",
       width: 70,
+      vertAlign: "middle",
       resizable:false
     }, {
       title: "Action",

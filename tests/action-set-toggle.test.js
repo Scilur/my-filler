@@ -53,7 +53,9 @@ function createPopupContext() {
     id: "",
     name: "",
     isPinned: false,
-    fields: []
+    fields: [],
+    editorVisible: true,
+    cancelVisible: true
   };
 
   function createField(type) {
@@ -142,6 +144,20 @@ function createPopupContext() {
       prop(name, value) {
         if (name === "checked") state.isPinned = value;
       },
+      empty() {
+        if (selector === "#fieldsContainer") state.fields.length = 0;
+        return this;
+      },
+      hide() {
+        if (selector === "#divActionSetDetails") state.editorVisible = false;
+        if (selector === "#btnActionSetCancel") state.cancelVisible = false;
+        return this;
+      },
+      show() {
+        if (selector === "#divActionSetDetails") state.editorVisible = true;
+        if (selector === "#btnActionSetCancel") state.cancelVisible = true;
+        return this;
+      },
       find(childSelector) {
         if (selector === "#fieldsContainer" && childSelector === ".frm-field") {
           return {
@@ -185,19 +201,97 @@ test("field templates show an accessible icon for each supported type", () => {
     ));
   }
 
-  assert.match(popupHtml, /id="btnAddClick"[^>]*class="[^"]*darker-green-circle[^"]*"[^>]*>Add Click<\/a>/);
+  assert.match(popupHtml, /id="btnAddClick"[^>]*class="[^"]*darker-green-circle[^"]*"[^>]*>\+ Click<\/a>/);
   const clickTemplate = popupHtml.match(/<div id="clickFieldTemplate" hidden>\s*<div class="frm-field click-field" data-field-type="click">([\s\S]*?)<\/div>\s*<\/div>/);
   assert.ok(clickTemplate, "expected a click action template");
   assert.equal((clickTemplate[1].match(/class="field-selector/g) || []).length, 1);
   assert.doesNotMatch(clickTemplate[1], /class="field-value/);
 
-  assert.match(popupHtml, /id="btnAddPause"[^>]*>Add Pause<\/a>/);
+  assert.match(popupHtml, /id="btnAddPause"[^>]*>\+ Pause<\/a>/);
   const pauseTemplate = popupHtml.match(/<div id="pauseFieldTemplate" hidden>\s*<div class="[^"]*frm-field[^"]*" data-field-type="pause">([\s\S]*?)<\/div>\s*<\/div>/);
   assert.ok(pauseTemplate, "expected a pause action template");
   assert.equal((pauseTemplate[1].match(/type="text"/g) || []).length, 1);
   assert.match(pauseTemplate[1], /class="field-duration[^"]*"[^>]*placeholder="duration \(ms\)"/);
   assert.doesNotMatch(pauseTemplate[1], /field-selector|field-value-type|class="field-value/);
   assert.match(fs.readFileSync(path.join(appPath, "style.css"), "utf8"), /\.pause-field-icon\s*\{\s*color:\s*#14532d;/);
+});
+
+test("ActionSet field controls share a responsive aligned layout", () => {
+  const popupHtml = fs.readFileSync(path.join(appPath, "popup.html"), "utf8");
+  const style = fs.readFileSync(path.join(appPath, "style.css"), "utf8");
+  const addButtons = popupHtml.match(/<div class="field-add-buttons">([\s\S]*?)<\/div>/);
+
+  assert.ok(addButtons, "expected a shared add-button container");
+  assert.deepEqual(
+    [...addButtons[1].matchAll(/id="(btnAddField|btnAddSelectValue|btnAddToggle|btnAddRadio|btnAddClick|btnAddPause)"/g)]
+      .map(match => match[1]),
+    ["btnAddField", "btnAddSelectValue", "btnAddToggle", "btnAddRadio", "btnAddClick", "btnAddPause"]
+  );
+  assert.deepEqual(
+    [...addButtons[1].matchAll(/id="btnAdd(?:Field|SelectValue|Toggle|Radio|Click|Pause)"[^>]*>([^<]+)<\/a>/g)]
+      .map(match => match[1]),
+    ["+ Textbox", "+ Select", "+ Toggle", "+ Radio", "+ Click", "+ Pause"]
+  );
+  assert.match(style, /\.field-add-buttons\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*repeat\(auto-fill,/);
+  assert.match(style, /\.field-add-buttons \.button-custom-small\s*\{[^}]*width:\s*100%;[^}]*min-height:\s*24px;[^}]*height:\s*24px;[^}]*white-space:\s*normal;/);
+  assert.match(style, /\.field-add-buttons \.button-custom-small:nth-child\(5\)\s*\{\s*grid-column:\s*1;/);
+  assert.match(style, /\.frm-field\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:[^;]*72px;/);
+  assert.match(style, /\.frm-field \.btn-remove-field\s*\{[^}]*grid-column:\s*6;[^}]*width:\s*72px;/);
+  assert.match(style, /#fieldsContainer \.frm-field \.form-control:not\(:focus\),\s*#fieldsContainer \.frm-field \.form-select:not\(:focus\)\s*\{\s*border-color:\s*#9ca3aa;/);
+});
+
+test("ActionSet Name and Pinned columns vertically center their cells", () => {
+  const { context } = createPopupContext();
+  const columns = context.buildColumnsDefinition();
+
+  assert.equal(columns.find(column => column.field === "name").vertAlign, "middle");
+  assert.equal(columns.find(column => column.field === "isPinned").vertAlign, "middle");
+  assert.equal(columns.find(column => column.title === "Action").vertAlign, undefined);
+});
+
+test("saving keeps the editor open for repeat saves until Cancel closes it", async () => {
+  const { context, state } = createPopupContext();
+  const savedActionSets = [];
+  const upsertCalls = [];
+  let gridData = [];
+  context.DRE = {
+    ActionSetRepository: {
+      async upsert(item) {
+        upsertCalls.push(item);
+        const index = savedActionSets.findIndex(saved => saved.id === item.id);
+        if (index === -1) savedActionSets.push(item);
+        else savedActionSets[index] = item;
+      },
+      async getAll() {
+        return savedActionSets;
+      }
+    }
+  };
+  context.testTable = { setData(data) { gridData = data; } };
+  vm.runInNewContext("tableShowAll = testTable", context);
+  context.addActionSetField({ type: "textbox", selector: "#name", value: "Ada" });
+  context.$("#txtSetName").val("Profile");
+
+  await context.saveActionSet();
+
+  assert.equal(state.editorVisible, true);
+  assert.equal(state.cancelVisible, true);
+  assert.equal(state.fields.length, 1);
+  assert.equal(state.id, "new-id");
+  assert.equal(gridData.length, 1);
+
+  state.name = "Updated profile";
+  await context.saveActionSet();
+  assert.equal(upsertCalls.length, 2);
+  assert.equal(savedActionSets.length, 1);
+  assert.equal(upsertCalls[1].id, upsertCalls[0].id);
+  assert.equal(savedActionSets[0].name, "Updated profile");
+
+  context.cancelActionSetEdit();
+  assert.equal(state.editorVisible, false);
+  assert.equal(state.cancelVisible, false);
+  assert.equal(state.id, "");
+  assert.equal(state.fields.length, 0);
 });
 
 test("ActionSet field numbers follow the current DOM order", () => {
