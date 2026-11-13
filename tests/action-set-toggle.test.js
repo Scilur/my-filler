@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const appPath = path.join(__dirname, "..", "src", "MyFiller.App");
 class FakeHTMLInputElement {}
 
-function loadContentScript(targetsBySelector, executionOrder = [], invalidSelectors = []) {
+function loadContentScript(targetsBySelector, executionOrder = [], invalidSelectors = [], scheduleTimeout = setTimeout) {
   let messageListener;
   const context = {
     chrome: {
@@ -19,6 +19,7 @@ function loadContentScript(targetsBySelector, executionOrder = [], invalidSelect
         }
       }
     },
+    setTimeout: scheduleTimeout,
     HTMLInputElement: FakeHTMLInputElement,
     Event,
     getComputedStyle(label) {
@@ -70,6 +71,11 @@ function createPopupContext() {
     if (type === "click") {
       delete controls[".field-value"];
     }
+    if (type === "pause") {
+      delete controls[".field-selector"];
+      delete controls[".field-value"];
+      controls[".field-duration"] = { value: "" };
+    }
     return {
       dataset: { fieldType: type },
       querySelector(selector) {
@@ -92,7 +98,8 @@ function createPopupContext() {
     selectFieldTemplate: "select",
     toggleFieldTemplate: "toggle",
     radioFieldTemplate: "radio",
-    clickFieldTemplate: "click"
+    clickFieldTemplate: "click",
+    pauseFieldTemplate: "pause"
   };
   const document = {
     getElementById(id) {
@@ -163,7 +170,8 @@ test("field templates show an accessible icon for each supported type", () => {
     selectFieldTemplate: ["select", "Select field", "menu-button-wide"],
     toggleFieldTemplate: ["toggle", "Checkbox field", "toggle-on"],
     radioFieldTemplate: ["radio", "Radio field", "ui-radios"],
-    clickFieldTemplate: ["click", "Click action", "cursor-fill"]
+    clickFieldTemplate: ["click", "Click action", "cursor-fill"],
+    pauseFieldTemplate: ["pause", "Pause action", "pause-fill"]
   };
 
   for (const [templateId, [type, label, icon]] of Object.entries(templates)) {
@@ -182,6 +190,14 @@ test("field templates show an accessible icon for each supported type", () => {
   assert.ok(clickTemplate, "expected a click action template");
   assert.equal((clickTemplate[1].match(/class="field-selector/g) || []).length, 1);
   assert.doesNotMatch(clickTemplate[1], /class="field-value/);
+
+  assert.match(popupHtml, /id="btnAddPause"[^>]*>Add Pause<\/a>/);
+  const pauseTemplate = popupHtml.match(/<div id="pauseFieldTemplate" hidden>\s*<div class="[^"]*frm-field[^"]*" data-field-type="pause">([\s\S]*?)<\/div>\s*<\/div>/);
+  assert.ok(pauseTemplate, "expected a pause action template");
+  assert.equal((pauseTemplate[1].match(/type="text"/g) || []).length, 1);
+  assert.match(pauseTemplate[1], /class="field-duration[^"]*"[^>]*placeholder="duration \(ms\)"/);
+  assert.doesNotMatch(pauseTemplate[1], /field-selector|field-value-type|class="field-value/);
+  assert.match(fs.readFileSync(path.join(appPath, "style.css"), "utf8"), /\.pause-field-icon\s*\{\s*color:\s*#14532d;/);
 });
 
 test("ActionSet field numbers follow the current DOM order", () => {
@@ -190,15 +206,18 @@ test("ActionSet field numbers follow the current DOM order", () => {
   context.addActionSetField({ type: "select" });
   context.addActionSetField({ type: "toggle" });
   context.addActionSetField({ type: "click", selector: "#target" });
+  context.addActionSetField({ type: "pause", duration: "250" });
 
-  assert.deepEqual(state.fields.map(field => field.querySelector(".field-order").textContent), ["1.", "2.", "3.", "4."]);
+  assert.deepEqual(state.fields.map(field => field.querySelector(".field-order").textContent), ["1.", "2.", "3.", "4.", "5."]);
   assert.equal(state.fields[3].dataset.fieldType, "click");
   assert.equal(state.fields[3].querySelector(".field-selector").value, "#target");
+  assert.equal(state.fields[4].dataset.fieldType, "pause");
+  assert.equal(state.fields[4].querySelector(".field-duration").value, "250");
 
   state.fields.splice(1, 1);
   context.updateActionSetFieldNumbers();
-  assert.deepEqual(state.fields.map(field => field.querySelector(".field-order").textContent), ["1.", "2.", "3."]);
-  assert.deepEqual(state.fields.map(field => field.querySelector(".field-order")["aria-label"]), ["Field 1", "Field 2", "Field 3"]);
+  assert.deepEqual(state.fields.map(field => field.querySelector(".field-order").textContent), ["1.", "2.", "3.", "4."]);
+  assert.deepEqual(state.fields.map(field => field.querySelector(".field-order")["aria-label"]), ["Field 1", "Field 2", "Field 3", "Field 4"]);
 });
 
 test("checkbox toggle applies the stored boolean state and dispatches form events", () => {
@@ -404,6 +423,7 @@ test("editing and saving ActionSet fields preserves all supported types and lega
     values: [
       { type: "textbox", selector: "#name", value: "Ada" },
       { type: "click", selector: "#submit" },
+      { type: "pause", duration: "125" },
       { type: "select", selector: "#country", valueType: "text", value: "Canada" },
       { type: "toggle", selector: "#enabled", value: true },
       { type: "radio", selector: "input[name='choice']", valueType: "text", value: "Selected option" },
@@ -426,6 +446,94 @@ test("editing and saving ActionSet fields preserves all supported types and lega
   context.populateActionSetForm(firstSave);
   const secondSave = context.readActionSetFromForm();
   assert.deepEqual(JSON.parse(JSON.stringify(secondSave.values)), firstSaveValues);
+});
+
+test("pause waits in the stored action order before continuing", async () => {
+  const executionOrder = [];
+  const scheduled = [];
+  const listener = loadContentScript({
+    "#submit": [{ click() { executionOrder.push("click"); } }],
+    "#name": [{ value: "" }]
+  }, executionOrder, [], (callback, duration) => {
+    scheduled.push({ callback, duration });
+  });
+  let resolveResponse;
+  const responseReceived = new Promise(resolve => { resolveResponse = resolve; });
+  let response;
+
+  const channelKeptOpen = listener({ action: "FILL_STORED_DATA_BEGIN", payload: { values: [
+    { type: "click", selector: "#submit" },
+    { type: "pause", duration: "25" },
+    { type: "textbox", selector: "#name", value: "Ada" }
+  ] } }, null, value => {
+    response = value;
+    resolveResponse(value);
+  });
+
+  assert.equal(channelKeptOpen, true);
+  assert.deepEqual(executionOrder, ["click"]);
+  assert.equal(response, undefined, "response must wait until the pause and remaining actions finish");
+  assert.equal(scheduled.length, 1);
+  assert.equal(scheduled[0].duration, 25);
+
+  scheduled[0].callback();
+  const completedResponse = await responseReceived;
+  assert.deepEqual(executionOrder, ["click", "#name"]);
+  assert.equal(completedResponse.status, "Success!");
+});
+
+test("zero-millisecond pause is allowed and still completes asynchronously", async () => {
+  const scheduled = [];
+  const listener = loadContentScript({}, [], [], (callback, duration) => {
+    scheduled.push({ callback, duration });
+  });
+  let resolveResponse;
+  const responseReceived = new Promise(resolve => { resolveResponse = resolve; });
+
+  listener({ action: "FILL_STORED_DATA_BEGIN", payload: {
+    values: [{ type: "pause", duration: "0" }]
+  } }, null, resolveResponse);
+
+  assert.equal(scheduled.length, 1);
+  assert.equal(scheduled[0].duration, 0);
+  scheduled[0].callback();
+  assert.equal((await responseReceived).status, "Success!");
+});
+
+test("maximum browser timeout duration is accepted", async () => {
+  const scheduled = [];
+  const listener = loadContentScript({}, [], [], (callback, duration) => {
+    scheduled.push({ callback, duration });
+  });
+  let resolveResponse;
+  const responseReceived = new Promise(resolve => { resolveResponse = resolve; });
+
+  listener({ action: "FILL_STORED_DATA_BEGIN", payload: {
+    values: [{ type: "pause", duration: "2147483647" }]
+  } }, null, resolveResponse);
+
+  assert.equal(scheduled.length, 1);
+  assert.equal(scheduled[0].duration, 2147483647);
+  scheduled[0].callback();
+  assert.equal((await responseReceived).status, "Success!");
+});
+
+test("invalid pause durations report errors instead of succeeding immediately", () => {
+  for (const duration of ["", "  ", "-1", "abc", "1.5", "2147483648", Number.MAX_SAFE_INTEGER + 1]) {
+    let timerScheduled = false;
+    const listener = loadContentScript({}, [], [], () => {
+      timerScheduled = true;
+    });
+    let response;
+
+    listener({ action: "FILL_STORED_DATA_BEGIN", payload: {
+      values: [{ type: "pause", duration }]
+    } }, null, value => { response = value; });
+
+    assert.equal(timerScheduled, false, `duration ${JSON.stringify(duration)} must not schedule a timer`);
+    assert.match(response.status, /Unable to set pause duration/);
+    assert.notEqual(response.status, "Success!");
+  }
 });
 
 test("click actions report empty, invalid, and unmatched target selectors", () => {

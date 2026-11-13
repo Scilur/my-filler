@@ -78,6 +78,9 @@ button.button-custom-small {
 .click-field-icon {
     color: #0d6efd;
 }
+.pause-field-icon {
+    color: #14532d;
+}
 .field-order {
     color: #555;
     flex: 0 0 auto;
