@@ -249,6 +249,25 @@ test("ActionSet Name and Pinned columns vertically center their cells", () => {
   assert.equal(columns.find(column => column.title === "Action").vertAlign, undefined);
 });
 
+test("pinned state renders the matching pin action and icon", () => {
+  const { context } = createPopupContext();
+
+  for (const [isPinned, expectedAction, expectedTitle, expectedIcon] of [
+    [true, "btn-unpin", "Unpin", "bi-pin-angle-fill"],
+    [false, "btn-pin", "Pin", "bi-pin-angle"]
+  ]) {
+    const rowData = context.actionSetEntityToGridItem({ id: "set-1", isPinned });
+    const buttons = context.buttonsCellFormatter({
+      getRow: () => ({ getData: () => rowData })
+    });
+
+    assert.equal(rowData.isPinned, isPinned ? "Yes" : "No");
+    assert.match(buttons, new RegExp(`class="[^"]*${expectedAction}`));
+    assert.match(buttons, new RegExp(`title="${expectedTitle}"`));
+    assert.match(buttons, new RegExp(`class="bi ${expectedIcon}"`));
+  }
+});
+
 test("saving keeps the editor open for repeat saves until Cancel closes it", async () => {
   const { context, state } = createPopupContext();
   const savedActionSets = [];

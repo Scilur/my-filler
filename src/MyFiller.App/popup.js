@@ -190,7 +190,7 @@ function actionSetEntityToGridItem (item) {
   return {
     id: item.id,
     name: item.name || "",
-    isPinned: (item.isPinned || false) ? "Yes" : "No", 
+    isPinned: item.isPinned === true ? "Yes" : "No",
     data: item
   };
 }
@@ -219,19 +219,14 @@ function buildColumnsDefinition() {
 
 function buttonsCellFormatter(cell, formatterParams, onRendered) {
   const rowData = cell.getRow().getData();
-  // const items = rowData.tags || [];
-  // const firstItem = items[0];
-  // const currentRow = cell.getRow().getData();
-  // const currentValue = currentRow.someArrayField[index];
+  const isPinned = rowData.isPinned === "Yes";
 
   let buttons = ``;
   buttons += `<button class="btn btn-sm btn-primary btn-edit"   title="Edit"  ><i class="bi bi-pencil-square"></i></button>`;
-  if (!rowData.isPinned || rowData.isPinned === "No") {
-    buttons += `<button class="btn btn-sm btn-warning btn-pin"    title="Pin"   ><i class="bi bi-pin-angle-fill"></i></button>`;
-  }
-  if (rowData.isPinned && rowData.isPinned === "Yes") {
-    buttons += `<button class="btn btn-sm btn-warning btn-unpin"  title="UnPin" ><i class="bi bi-pin-angle"></i></button>`;
-  }
+  const pinAction = isPinned ? "btn-unpin" : "btn-pin";
+  const pinTitle = isPinned ? "Unpin" : "Pin";
+  const pinIcon = isPinned ? "bi-pin-angle-fill" : "bi-pin-angle";
+  buttons += `<button class="btn btn-sm btn-warning ${pinAction}" title="${pinTitle}"><i class="bi ${pinIcon}"></i></button>`;
   buttons += `<button class="btn btn-sm btn-danger  btn-delete" title="Delete"><i class="bi bi-trash"></i></button>`;
   return buttons; 
 }
