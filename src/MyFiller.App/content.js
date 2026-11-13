@@ -16,54 +16,83 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
       return;
     }
 
-    const errors = [];
-    const checkboxErrors = [];
-    const radioErrors = [];
-    const clickErrors = [];
-    values.forEach((item) => {
-      const { selector, value } = item;
-      if (item.type === "click") {
-        const error = clickElements(selector);
-        if (error) {
-          clickErrors.push(error);
-        }
-      } else if (item.type === "select") {
-        const error = setSelectValue(selector, item.valueType, value);
-        if (error) {
-          errors.push(error);
-        }
-      } else if (item.type === "toggle") {
-        const error = setCheckboxValue(selector, value);
-        if (error) {
-          checkboxErrors.push(error);
-        }
-      } else if (item.type === "radio") {
-        const error = setRadioValue(selector, item.valueType, value);
-        if (error) {
-          radioErrors.push(error);
-        }
-      } else {
-        $(selector).val(value);
-      }
-    });
-
-    const allErrors = [...errors, ...checkboxErrors, ...radioErrors, ...clickErrors];
-    const errorType = [errors, checkboxErrors, radioErrors, clickErrors].filter(group => group.length).length > 1
-      ? "field values"
-      : errors.length
-        ? "select value"
-        : checkboxErrors.length
-          ? "checkbox state"
-          : radioErrors.length
-            ? "radio value"
-            : "click action";
-    sendResponse({
-      status: allErrors.length ? `Unable to set ${errorType}: ${allErrors.join("; ")}` : "Success!"
-    });
+    const result = executeStoredValues(values);
+    if (result && typeof result.then === "function") {
+      result.then(sendResponse).catch(error => {
+        sendResponse({ status: `Unable to fill stored data: ${error.message}` });
+      });
+    } else {
+      sendResponse(result);
+    }
   }
   
   return true; // Keeps the messaging channel open for asynchronous responses
 });
+
+const MAX_PAUSE_DURATION_MS = 2147483647;
+
+function executeStoredValues(values, startIndex = 0, errorGroups = {
+  "select value": [],
+  "checkbox state": [],
+  "radio value": [],
+  "click action": [],
+  "pause duration": []
+}) {
+  for (let index = startIndex; index < values.length; index += 1) {
+    const item = values[index];
+    const { selector, value } = item;
+    let error = null;
+    let errorType = null;
+
+    if (item.type === "pause") {
+      const duration = parsePauseDuration(item.duration);
+      if (duration.error) {
+        errorGroups["pause duration"].push(duration.error);
+        continue;
+      }
+
+      return new Promise(resolve => setTimeout(resolve, duration.value))
+        .then(() => executeStoredValues(values, index + 1, errorGroups));
+    } else if (item.type === "click") {
+      error = clickElements(selector);
+      errorType = "click action";
+    } else if (item.type === "select") {
+      error = setSelectValue(selector, item.valueType, value);
+      errorType = "select value";
+    } else if (item.type === "toggle") {
+      error = setCheckboxValue(selector, value);
+      errorType = "checkbox state";
+    } else if (item.type === "radio") {
+      error = setRadioValue(selector, item.valueType, value);
+      errorType = "radio value";
+    } else {
+      $(selector).val(value);
+    }
+
+    if (error) {
+      errorGroups[errorType].push(error);
+    }
+  }
+
+  const groupsWithErrors = Object.entries(errorGroups).filter(([, errors]) => errors.length);
+  if (groupsWithErrors.length === 0) {
+    return { status: "Success!" };
+  }
+
+  const allErrors = groupsWithErrors.flatMap(([, errors]) => errors);
+  const errorType = groupsWithErrors.length > 1 ? "field values" : groupsWithErrors[0][0];
+  return { status: `Unable to set ${errorType}: ${allErrors.join("; ")}` };
+}
+
+function parsePauseDuration(value) {
+  const durationText = String(value ?? "").trim();
+  const duration = Number(durationText);
+  if (!/^\d+$/.test(durationText) || !Number.isSafeInteger(duration) || duration > MAX_PAUSE_DURATION_MS) {
+    return { error: `invalid duration "${durationText}" (expected 0-${MAX_PAUSE_DURATION_MS} ms)` };
+  }
+
+  return { value: duration };
+}
 
 function setSelectValue(selector, valueType, value) {
   if (!["value", "text", "number"].includes(valueType)) {

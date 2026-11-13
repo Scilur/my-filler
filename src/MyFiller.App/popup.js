@@ -51,6 +51,11 @@ $(document).ready(async function() {
     addActionSetField({ type: "click" });
   });
 
+  $("#btnAddPause").on("click", function(e) {
+    e.preventDefault();
+    addActionSetField({ type: "pause" });
+  });
+
   $("#btnSaveActionSet").on("click", async function(e) {
     e.preventDefault();
 
@@ -287,7 +292,12 @@ function readActionSetFromForm() {
   };
 
   $("#fieldsContainer").find(".frm-field").each(function() {
-    const fieldType = ["select", "toggle", "radio", "click"].includes(this.dataset.fieldType) ? this.dataset.fieldType : "textbox";
+    const fieldType = ["select", "toggle", "radio", "click", "pause"].includes(this.dataset.fieldType) ? this.dataset.fieldType : "textbox";
+    if (fieldType === "pause") {
+      pageData.values.push({ type: fieldType, duration: $(this).find(".field-duration").val() });
+      return;
+    }
+
     const fieldSelector = $(this).find(".field-selector").val();
     if (fieldType === "click") {
       pageData.values.push({ type: fieldType, selector: fieldSelector });
@@ -315,8 +325,8 @@ function readActionSetFromForm() {
 }
 
 function addActionSetField(field) {
-  const fieldType = ["select", "toggle", "radio", "click"].includes(field?.type) ? field.type : "textbox";
-  const templateId = fieldType === "select" ? "selectFieldTemplate" : fieldType === "toggle" ? "toggleFieldTemplate" : fieldType === "radio" ? "radioFieldTemplate" : fieldType === "click" ? "clickFieldTemplate" : "fieldTemplate";
+  const fieldType = ["select", "toggle", "radio", "click", "pause"].includes(field?.type) ? field.type : "textbox";
+  const templateId = fieldType === "select" ? "selectFieldTemplate" : fieldType === "toggle" ? "toggleFieldTemplate" : fieldType === "radio" ? "radioFieldTemplate" : fieldType === "click" ? "clickFieldTemplate" : fieldType === "pause" ? "pauseFieldTemplate" : "fieldTemplate";
   const template = document.getElementById(templateId);
   const fieldsContainer = document.getElementById("fieldsContainer");
   if (!template || !fieldsContainer) {
@@ -324,7 +334,14 @@ function addActionSetField(field) {
   }
 
   const clone = template.firstElementChild.cloneNode(true);
-  clone.querySelector(".field-selector").value = field?.selector ?? "";
+  const selectorControl = clone.querySelector(".field-selector");
+  if (selectorControl) {
+    selectorControl.value = field?.selector ?? "";
+  }
+  const durationControl = clone.querySelector(".field-duration");
+  if (durationControl) {
+    durationControl.value = field?.duration ?? "";
+  }
   const valueControl = clone.querySelector(".field-value");
   if (valueControl) {
     valueControl.value = field?.value ?? "";
@@ -369,7 +386,7 @@ function populateActionSetForm(item) {
     values.forEach((item) => {
       addActionSetField({
         ...item,
-        type: ["select", "toggle", "radio", "click"].includes(item?.type) ? item.type : "textbox"
+        type: ["select", "toggle", "radio", "click", "pause"].includes(item?.type) ? item.type : "textbox"
       });
     });
   }

@@ -67,6 +67,9 @@
                 <div class="field-add-click">
                   <a href="#" id="btnAddClick" class="button-custom-small href-button-circle-sm darker-green-circle">Add Click</a>
                 </div>
+                <div class="field-add-click">
+                  <a href="#" id="btnAddPause" class="button-custom-small href-button-circle-sm darker-green-circle">Add Pause</a>
+                </div>
               </div>
               <div class="action-row">
                 <a href="#" id="btnSaveActionSet" class="button-custom-small href-button-circle-sm blue-circle">Save</a>
@@ -155,6 +158,14 @@
         <input type="text" class="field-selector form-control form-control-sm" aria-label="Click target CSS selector" placeholder="target CSS selector" />
         <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
       </div>
+    </div>
+  </div>
+  <div id="pauseFieldTemplate" hidden>
+    <div class="frm-field pause-field" data-field-type="pause">
+      <span class="field-order" role="img" aria-label="Field 1">1.</span>
+      <span class="field-type-icon pause-field-icon" role="img" aria-label="Pause action" title="Pause action"><i class="bi bi-pause-fill" aria-hidden="true"></i></span>
+      <input type="text" class="field-duration form-control form-control-sm" inputmode="numeric" aria-label="Pause duration in milliseconds" placeholder="duration (ms)" />
+      <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
     </div>
   </div>
   <!-- TEMPLATES -->
