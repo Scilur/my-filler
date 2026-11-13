@@ -214,7 +214,7 @@ test("ActionSet field controls share a responsive aligned layout", () => {
   assert.deepEqual(
     [...addButtons[1].matchAll(/id="btnAdd(?:Field|SelectValue|Toggle|Radio|Click|Pause)"[^>]*>([^<]+)<\/a>/g)]
       .map(match => match[1]),
-    ["+ Textbox Value", "+ Select Value", "+ Toggle", "+ Radio", "+ Click", "+ Pause"]
+    ["+ Textbox", "+ Select", "+ Toggle", "+ Radio", "+ Click", "+ Pause"]
   );
   assert.match(style, /\.field-add-buttons\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*repeat\(auto-fill,/);
   assert.match(style, /\.field-add-buttons \.button-custom-small\s*\{[^}]*width:\s*100%;[^}]*white-space:\s*normal;/);
