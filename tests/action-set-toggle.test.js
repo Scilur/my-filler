@@ -185,13 +185,13 @@ test("field templates show an accessible icon for each supported type", () => {
     ));
   }
 
-  assert.match(popupHtml, /id="btnAddClick"[^>]*class="[^"]*darker-green-circle[^"]*"[^>]*>Add Click<\/a>/);
+  assert.match(popupHtml, /id="btnAddClick"[^>]*class="[^"]*darker-green-circle[^"]*"[^>]*>\+ Click<\/a>/);
   const clickTemplate = popupHtml.match(/<div id="clickFieldTemplate" hidden>\s*<div class="frm-field click-field" data-field-type="click">([\s\S]*?)<\/div>\s*<\/div>/);
   assert.ok(clickTemplate, "expected a click action template");
   assert.equal((clickTemplate[1].match(/class="field-selector/g) || []).length, 1);
   assert.doesNotMatch(clickTemplate[1], /class="field-value/);
 
-  assert.match(popupHtml, /id="btnAddPause"[^>]*>Add Pause<\/a>/);
+  assert.match(popupHtml, /id="btnAddPause"[^>]*>\+ Pause<\/a>/);
   const pauseTemplate = popupHtml.match(/<div id="pauseFieldTemplate" hidden>\s*<div class="[^"]*frm-field[^"]*" data-field-type="pause">([\s\S]*?)<\/div>\s*<\/div>/);
   assert.ok(pauseTemplate, "expected a pause action template");
   assert.equal((pauseTemplate[1].match(/type="text"/g) || []).length, 1);
@@ -211,8 +211,14 @@ test("ActionSet field controls share a responsive aligned layout", () => {
       .map(match => match[1]),
     ["btnAddField", "btnAddSelectValue", "btnAddToggle", "btnAddRadio", "btnAddClick", "btnAddPause"]
   );
+  assert.deepEqual(
+    [...addButtons[1].matchAll(/id="btnAdd(?:Field|SelectValue|Toggle|Radio|Click|Pause)"[^>]*>([^<]+)<\/a>/g)]
+      .map(match => match[1]),
+    ["+ Textbox Value", "+ Select Value", "+ Toggle", "+ Radio", "+ Click", "+ Pause"]
+  );
   assert.match(style, /\.field-add-buttons\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*repeat\(auto-fill,/);
   assert.match(style, /\.field-add-buttons \.button-custom-small\s*\{[^}]*width:\s*100%;[^}]*white-space:\s*normal;/);
+  assert.match(style, /\.field-add-buttons \.button-custom-small:nth-child\(5\)\s*\{\s*grid-column:\s*1;/);
   assert.match(style, /\.frm-field\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:[^;]*72px;/);
   assert.match(style, /\.frm-field \.btn-remove-field\s*\{[^}]*grid-column:\s*6;[^}]*width:\s*72px;/);
   assert.match(style, /#fieldsContainer \.frm-field \.form-control:not\(:focus\),\s*#fieldsContainer \.frm-field \.form-select:not\(:focus\)\s*\{\s*border-color:\s*#9ca3aa;/);
