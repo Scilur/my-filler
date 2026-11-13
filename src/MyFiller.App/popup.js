@@ -197,11 +197,13 @@ function buildColumnsDefinition() {
   return [{ 
       title: "Name", 
       field: "name",
+      vertAlign: "middle",
       resizable:true
     }, { 
       title: "Pinned", 
       field: "isPinned",
       width: 70,
+      vertAlign: "middle",
       resizable:false
     }, {
       title: "Action",

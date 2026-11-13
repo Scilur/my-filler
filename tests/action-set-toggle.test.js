@@ -224,6 +224,15 @@ test("ActionSet field controls share a responsive aligned layout", () => {
   assert.match(style, /#fieldsContainer \.frm-field \.form-control:not\(:focus\),\s*#fieldsContainer \.frm-field \.form-select:not\(:focus\)\s*\{\s*border-color:\s*#9ca3aa;/);
 });
 
+test("ActionSet Name and Pinned columns vertically center their cells", () => {
+  const { context } = createPopupContext();
+  const columns = context.buildColumnsDefinition();
+
+  assert.equal(columns.find(column => column.field === "name").vertAlign, "middle");
+  assert.equal(columns.find(column => column.field === "isPinned").vertAlign, "middle");
+  assert.equal(columns.find(column => column.title === "Action").vertAlign, undefined);
+});
+
 test("ActionSet field numbers follow the current DOM order", () => {
   const { context, state } = createPopupContext();
   context.addActionSetField({ type: "textbox" });
