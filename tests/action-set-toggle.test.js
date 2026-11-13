@@ -53,7 +53,9 @@ function createPopupContext() {
     id: "",
     name: "",
     isPinned: false,
-    fields: []
+    fields: [],
+    editorVisible: true,
+    cancelVisible: true
   };
 
   function createField(type) {
@@ -141,6 +143,20 @@ function createPopupContext() {
       },
       prop(name, value) {
         if (name === "checked") state.isPinned = value;
+      },
+      empty() {
+        if (selector === "#fieldsContainer") state.fields.length = 0;
+        return this;
+      },
+      hide() {
+        if (selector === "#divActionSetDetails") state.editorVisible = false;
+        if (selector === "#btnActionSetCancel") state.cancelVisible = false;
+        return this;
+      },
+      show() {
+        if (selector === "#divActionSetDetails") state.editorVisible = true;
+        if (selector === "#btnActionSetCancel") state.cancelVisible = true;
+        return this;
       },
       find(childSelector) {
         if (selector === "#fieldsContainer" && childSelector === ".frm-field") {
@@ -231,6 +247,51 @@ test("ActionSet Name and Pinned columns vertically center their cells", () => {
   assert.equal(columns.find(column => column.field === "name").vertAlign, "middle");
   assert.equal(columns.find(column => column.field === "isPinned").vertAlign, "middle");
   assert.equal(columns.find(column => column.title === "Action").vertAlign, undefined);
+});
+
+test("saving keeps the editor open for repeat saves until Cancel closes it", async () => {
+  const { context, state } = createPopupContext();
+  const savedActionSets = [];
+  const upsertCalls = [];
+  let gridData = [];
+  context.DRE = {
+    ActionSetRepository: {
+      async upsert(item) {
+        upsertCalls.push(item);
+        const index = savedActionSets.findIndex(saved => saved.id === item.id);
+        if (index === -1) savedActionSets.push(item);
+        else savedActionSets[index] = item;
+      },
+      async getAll() {
+        return savedActionSets;
+      }
+    }
+  };
+  context.testTable = { setData(data) { gridData = data; } };
+  vm.runInNewContext("tableShowAll = testTable", context);
+  context.addActionSetField({ type: "textbox", selector: "#name", value: "Ada" });
+  context.$("#txtSetName").val("Profile");
+
+  await context.saveActionSet();
+
+  assert.equal(state.editorVisible, true);
+  assert.equal(state.cancelVisible, true);
+  assert.equal(state.fields.length, 1);
+  assert.equal(state.id, "new-id");
+  assert.equal(gridData.length, 1);
+
+  state.name = "Updated profile";
+  await context.saveActionSet();
+  assert.equal(upsertCalls.length, 2);
+  assert.equal(savedActionSets.length, 1);
+  assert.equal(upsertCalls[1].id, upsertCalls[0].id);
+  assert.equal(savedActionSets[0].name, "Updated profile");
+
+  context.cancelActionSetEdit();
+  assert.equal(state.editorVisible, false);
+  assert.equal(state.cancelVisible, false);
+  assert.equal(state.id, "");
+  assert.equal(state.fields.length, 0);
 });
 
 test("ActionSet field numbers follow the current DOM order", () => {
