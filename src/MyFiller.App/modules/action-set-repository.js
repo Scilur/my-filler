@@ -58,7 +58,7 @@ DRE.ActionSetRepository = DRE.ActionSetRepository || {};
 
     const index = all.findIndex(item => item.id === id);
     if (index !== -1) {
-      all[index].isFavorite = true;
+      all[index].isPinned = true;
       await setAll(all);
     }
   }
@@ -68,7 +68,7 @@ DRE.ActionSetRepository = DRE.ActionSetRepository || {};
 
     const index = all.findIndex(item => item.id === id);
     if (index !== -1) {
-      all[index].isFavorite = false;
+      all[index].isPinned = false;
       await setAll(all);
     }
   }
