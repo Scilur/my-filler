@@ -233,12 +233,12 @@ button.button-custom-small {
 .field-add-buttons .button-custom-small {
     width: 100%;
     min-width: 0;
-    min-height: 30px;
-    height: auto;
+    min-height: 24px;
+    height: 24px;
     white-space: normal;
     line-height: 1.15;
     margin: 0;
-    padding: 4px 6px;
+    padding: 0 6px;
 }
 
 .field-add-buttons .button-custom-small:nth-child(5) {
