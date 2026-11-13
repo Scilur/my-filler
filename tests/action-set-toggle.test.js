@@ -200,6 +200,24 @@ test("field templates show an accessible icon for each supported type", () => {
   assert.match(fs.readFileSync(path.join(appPath, "style.css"), "utf8"), /\.pause-field-icon\s*\{\s*color:\s*#14532d;/);
 });
 
+test("ActionSet field controls share a responsive aligned layout", () => {
+  const popupHtml = fs.readFileSync(path.join(appPath, "popup.html"), "utf8");
+  const style = fs.readFileSync(path.join(appPath, "style.css"), "utf8");
+  const addButtons = popupHtml.match(/<div class="field-add-buttons">([\s\S]*?)<\/div>/);
+
+  assert.ok(addButtons, "expected a shared add-button container");
+  assert.deepEqual(
+    [...addButtons[1].matchAll(/id="(btnAddField|btnAddSelectValue|btnAddToggle|btnAddRadio|btnAddClick|btnAddPause)"/g)]
+      .map(match => match[1]),
+    ["btnAddField", "btnAddSelectValue", "btnAddToggle", "btnAddRadio", "btnAddClick", "btnAddPause"]
+  );
+  assert.match(style, /\.field-add-buttons\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*repeat\(auto-fill,/);
+  assert.match(style, /\.field-add-buttons \.button-custom-small\s*\{[^}]*width:\s*100%;[^}]*white-space:\s*normal;/);
+  assert.match(style, /\.frm-field\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:[^;]*72px;/);
+  assert.match(style, /\.frm-field \.btn-remove-field\s*\{[^}]*grid-column:\s*6;[^}]*width:\s*72px;/);
+  assert.match(style, /#fieldsContainer \.frm-field \.form-control:not\(:focus\),\s*#fieldsContainer \.frm-field \.form-select:not\(:focus\)\s*\{\s*border-color:\s*#9ca3aa;/);
+});
+
 test("ActionSet field numbers follow the current DOM order", () => {
   const { context, state } = createPopupContext();
   context.addActionSetField({ type: "textbox" });

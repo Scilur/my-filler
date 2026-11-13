@@ -58,18 +58,21 @@ button.button-custom-small {
 }
 
 .frm-field {
-    display: flex;
+    display: grid;
+    grid-template-columns: max-content 18px minmax(0, 1.25fr) 88px minmax(0, 1fr) 72px;
     align-items: center;
     gap: 6px;
     width: 100%;
-    flex-wrap: nowrap;
     margin-left: 0;
     padding-left: 0;
     padding-bottom: 10px;
 }
+.frm-field .field-order {
+    grid-column: 1;
+}
 .field-type-icon {
     display: inline-flex;
-    flex: 0 0 18px;
+    grid-column: 2;
     align-items: center;
     justify-content: center;
     color: #555;
@@ -83,7 +86,6 @@ button.button-custom-small {
 }
 .field-order {
     color: #555;
-    flex: 0 0 auto;
     font-size: 11px;
     font-variant-numeric: tabular-nums;
     min-width: 2ch;
@@ -91,19 +93,45 @@ button.button-custom-small {
     white-space: nowrap;
 }
 .frm-field .form-textbox:last-of-type {
-    flex: 1 1 auto;
     width: auto;
     min-width: 0;
 }
 
-.frm-field .field-selector,
-.frm-field .field-value {
-    flex: 1 1 35%;
+.frm-field .field-selector {
+    grid-column: 3;
     min-width: 0;
 }
 
 .frm-field .field-value-type {
-    flex: 0 0 88px;
+    grid-column: 4;
+    min-width: 0;
+}
+
+.frm-field .field-value {
+    grid-column: 4 / 6;
+    min-width: 0;
+}
+
+.frm-field.select-field .field-value,
+.frm-field.radio-field .field-value {
+    grid-column: 5;
+}
+
+.frm-field.click-field .field-selector,
+.frm-field .field-duration {
+    grid-column: 3 / 6;
+}
+
+.frm-field .btn-remove-field {
+    grid-column: 6;
+    width: 72px;
+    margin: 0;
+    padding: 0;
+}
+
+#fieldsContainer .frm-field .form-control:not(:focus),
+#fieldsContainer .frm-field .form-select:not(:focus) {
+    border-color: #9ca3aa;
 }
 
 #status {
@@ -198,25 +226,19 @@ button.button-custom-small {
 
 .field-add-buttons {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(min(100%, 110px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 90px), 1fr));
     gap: 6px;
 }
 
 .field-add-buttons .button-custom-small {
     width: 100%;
     min-width: 0;
-    white-space: nowrap;
+    min-height: 30px;
+    height: auto;
+    white-space: normal;
+    line-height: 1.15;
     margin: 0;
-}
-
-.field-add-click {
-    margin-top: 6px;
-}
-
-.field-add-click .button-custom-small {
-    min-width: 90px;
-    width: auto;
-    white-space: nowrap;
+    padding: 4px 6px;
 }
 
 .darker-green-circle {
