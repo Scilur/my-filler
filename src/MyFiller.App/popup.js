@@ -82,6 +82,19 @@ $(document).ready(async function() {
     await toggleFieldSelectorOptions(this.closest(".field-selector-control"));
   });
 
+  $("#fieldsContainer").on("click", ".field-value-toggle", async function(e) {
+    e.preventDefault();
+    await toggleFieldValueOptions(this.closest(".field-value-control"));
+  });
+
+  $("#fieldsContainer").on("input", ".field-selector", function() {
+    refreshOpenFieldValueOptions(this.closest(".frm-field"));
+  });
+
+  $("#fieldsContainer").on("change", ".field-value-type", function() {
+    refreshOpenFieldValueOptions(this.closest(".frm-field"));
+  });
+
   $('#btnSendLoginData').on('click', async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id || !tab?.url) return;
@@ -448,6 +461,7 @@ async function toggleFieldSelectorOptions(selectorControl) {
       option.dataset.selector = `#${CSS.escape(id)}`;
       option.addEventListener("click", () => {
         selectorControl.querySelector(".field-selector").value = option.dataset.selector;
+        selectorControl.querySelector(".field-selector").dispatchEvent(new Event("input", { bubbles: true }));
         closeFieldSelectorOptions(selectorControl);
       });
       optionsList.appendChild(option);
@@ -463,6 +477,108 @@ function closeFieldSelectorOptions(selectorControl) {
   selectorControl.classList.remove("is-open");
   selectorControl.querySelector(".field-selector-options").hidden = true;
   const toggle = selectorControl.querySelector(".field-selector-toggle");
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.querySelector("i").classList.replace("bi-chevron-up", "bi-chevron-down");
+}
+
+async function toggleFieldValueOptions(valueControl) {
+  if (valueControl.classList.contains("is-open")) {
+    closeFieldValueOptions(valueControl);
+    return;
+  }
+
+  document.querySelectorAll(".field-value-control.is-open").forEach(closeFieldValueOptions);
+  valueControl.classList.add("is-open");
+  valueControl.querySelector(".field-value-options").hidden = false;
+  const toggle = valueControl.querySelector(".field-value-toggle");
+  toggle.setAttribute("aria-expanded", "true");
+  toggle.querySelector("i").classList.replace("bi-chevron-down", "bi-chevron-up");
+  await loadFieldValueOptions(valueControl);
+}
+
+async function loadFieldValueOptions(valueControl) {
+  const field = valueControl.closest(".frm-field");
+  const selector = field.querySelector(".field-selector").value.trim();
+  const valueType = field.querySelector(".field-value-type").value || "value";
+  const optionsList = valueControl.querySelector(".field-value-options");
+  optionsList.textContent = "";
+
+  const showMessage = message => {
+    const messageElement = document.createElement("div");
+    messageElement.className = "field-selector-empty";
+    messageElement.textContent = message;
+    optionsList.replaceChildren(messageElement);
+  };
+
+  if (!selector) {
+    showMessage("Choose a control first.");
+    return;
+  }
+
+  const isCurrentRequest = () =>
+    valueControl.classList.contains("is-open") &&
+    field.querySelector(".field-selector").value.trim() === selector &&
+    (field.querySelector(".field-value-type").value || "value") === valueType;
+
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) {
+      if (isCurrentRequest()) showMessage("No active page found.");
+      return;
+    }
+
+    const request = { inputType: field.dataset.fieldType, selector };
+    const response = tab.url?.startsWith(chrome.runtime.getURL("demo.html"))
+      ? await chrome.runtime.sendMessage({
+        ...request,
+        action: "GET_DEMO_FIELD_VALUE_OPTIONS",
+        tabId: tab.id
+      })
+      : await chrome.tabs.sendMessage(tab.id, {
+        ...request,
+        action: "GET_FIELD_VALUE_OPTIONS"
+      });
+
+    if (!isCurrentRequest()) return;
+
+    const options = Array.isArray(response?.options) ? response.options : [];
+    const values = getFieldValueOptionValues(options, valueType);
+
+    if (values.length === 0) {
+      showMessage("No matching values found.");
+      return;
+    }
+
+    values.forEach(optionValue => {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "field-selector-option";
+      option.setAttribute("role", "option");
+      option.textContent = optionValue.text;
+      option.addEventListener("click", () => {
+        valueControl.querySelector(".field-value").value = optionValue.value;
+        closeFieldValueOptions(valueControl);
+      });
+      optionsList.appendChild(option);
+    });
+  } catch {
+    if (isCurrentRequest()) {
+      showMessage("Unable to load values. Refresh the page and try again.");
+    }
+  }
+}
+
+function refreshOpenFieldValueOptions(field) {
+  const valueControl = field?.querySelector(".field-value-control");
+  if (valueControl?.classList.contains("is-open")) {
+    loadFieldValueOptions(valueControl);
+  }
+}
+
+function closeFieldValueOptions(valueControl) {
+  valueControl.classList.remove("is-open");
+  valueControl.querySelector(".field-value-options").hidden = true;
+  const toggle = valueControl.querySelector(".field-value-toggle");
   toggle.setAttribute("aria-expanded", "false");
   toggle.querySelector("i").classList.replace("bi-chevron-up", "bi-chevron-down");
 }
