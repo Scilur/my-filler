@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>My Filler Demo Page</title>
+  <link rel="stylesheet" href="demo.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>My Filler Demo Page</h1>
+      <p>Use this static page to try selector suggestions and saved actions.</p>
+    </header>
+
+    <form id="demo-form">
+      <section class="control-grid" aria-label="Demo controls">
+      <div class="control-card">
+        <label for="demo-first-name">First name</label>
+        <input id="demo-first-name" name="firstName" type="text" value="Ada">
+      </div>
+      <div class="control-card">
+        <label for="demo-country">Country</label>
+        <select id="demo-country" name="country">
+          <option value="ca">Canada</option>
+          <option value="us">United States</option>
+          <option value="gb">United Kingdom</option>
+          <option value="jp">Japan</option>
+        </select>
+      </div>
+      <fieldset class="control-card">
+        <legend>Preferred contact</legend>
+        <label><input id="demo-contact-email" name="contact" type="radio" value="email"> Email</label>
+        <label><input id="demo-contact-phone" name="contact" type="radio" value="phone"> Phone</label>
+        <label><input id="demo-contact-mail" name="contact" type="radio" value="mail"> Mail</label>
+      </fieldset>
+      <div class="control-card">
+        <label for="demo-subscribe">Subscribe to updates</label>
+        <input id="demo-subscribe" name="subscribe" type="checkbox">
+      </div>
+      <div class="control-card">
+        <label for="demo-search">Search term</label>
+        <input id="demo-search" name="searchTerm" type="text" placeholder="Search">
+      </div>
+      <div class="control-card">
+        <label for="demo-size">Size</label>
+        <select id="demo-size" name="size">
+          <option value="small">Small</option>
+          <option value="medium">Medium</option>
+          <option value="large">Large</option>
+        </select>
+      </div>
+      <fieldset class="control-card">
+        <legend>Plan</legend>
+        <label><input id="demo-plan-basic" name="plan" type="radio" value="basic"> Basic</label>
+        <label><input id="demo-plan-plus" name="plan" type="radio" value="plus"> Plus</label>
+        <label><input id="demo-plan-pro" name="plan" type="radio" value="pro"> Pro</label>
+        <label><input id="demo-plan-team" name="plan" type="radio" value="team"> Team</label>
+      </fieldset>
+      <div class="control-card">
+        <label for="demo-notifications">Enable notifications</label>
+        <input id="demo-notifications" name="notifications" type="checkbox" checked>
+      </div>
+      <div class="control-card">
+        <label for="demo-email">Email address</label>
+        <input id="demo-email" name="email" type="text" value="ada@example.test">
+      </div>
+      <div class="control-card">
+        <label for="demo-language">Language</label>
+        <select id="demo-language" name="language">
+          <option value="en">English</option>
+          <option value="fr">French</option>
+          <option value="de">German</option>
+          <option value="es">Spanish</option>
+          <option value="it">Italian</option>
+          <option value="ja">Japanese</option>
+        </select>
+      </div>
+      <fieldset class="control-card">
+        <legend>Delivery speed</legend>
+        <label><input id="demo-delivery-standard" name="delivery" type="radio" value="standard"> Standard</label>
+        <label><input id="demo-delivery-express" name="delivery" type="radio" value="express"> Express</label>
+        <label><input id="demo-delivery-pickup" name="delivery" type="radio" value="pickup"> Pickup</label>
+      </fieldset>
+      <div class="control-card">
+        <label for="demo-notes">Notes</label>
+        <textarea id="demo-notes" name="notes" rows="3">A static demo note.</textarea>
+      </div>
+      <div class="control-card">
+        <label for="demo-category">Category</label>
+        <select id="demo-category" name="category">
+          <option value="one">Category one</option>
+          <option value="two">Category two</option>
+          <option value="three">Category three</option>
+          <option value="four">Category four</option>
+          <option value="five">Category five</option>
+          <option value="six">Category six</option>
+          <option value="seven">Category seven</option>
+          <option value="eight">Category eight</option>
+        </select>
+      </div>
+      <div class="control-card">
+        <label for="demo-last-name">Last name</label>
+        <input id="demo-last-name" name="lastName" type="text" value="Lovelace">
+      </div>
+      <div class="control-card">
+        <label for="demo-terms">Accept terms</label>
+        <input id="demo-terms" name="terms" type="checkbox">
+      </div>
+      <div class="control-card">
+        <label for="demo-priority">Priority</label>
+        <select id="demo-priority" name="priority">
+          <option value="low">Low</option>
+          <option value="normal">Normal</option>
+          <option value="high">High</option>
+          <option value="urgent">Urgent</option>
+        </select>
+      </div>
+      <div class="control-card">
+        <label for="demo-city">City</label>
+        <input id="demo-city" name="city" type="text" placeholder="City">
+      </div>
+      <div class="control-card">
+        <label for="demo-submit">Save</label>
+        <button id="demo-submit" name="save" type="button">Save</button>
+      </div>
+      <div class="control-card">
+        <span class="control-label">Demo links</span>
+        <a id="demo-link-home" name="homeLink" href="#home">Home section</a>
+        <a id="demo-link-help" name="helpLink" href="#help">Help section</a>
+        <a id="demo-link-contact" name="contactLink" href="mailto:demo@example.test">Contact demo</a>
+        <a id="demo-link-top" name="topLink" href="#top">Back to top</a>
+      </div>
+      <div class="control-card">
+        <label for="demo-comments">Comments</label>
+        <textarea id="demo-comments" name="comments" rows="3" placeholder="Add a comment"></textarea>
+      </div>
+      <div class="control-card">
+        <label for="demo-username">Username</label>
+        <input id="demo-username" name="username" type="text" placeholder="Username">
+      </div>
+      <div class="control-card">
+        <label for="demo-reset">Reset demo form</label>
+        <button id="demo-reset" name="reset" type="reset">Reset</button>
+      </div>
+      <div class="control-card">
+        <label for="demo-reference">Reference</label>
+        <input id="demo-reference" name="reference" type="text" value="DEMO-1042">
+      </div>
+      <div class="control-card">
+        <label for="demo-preview">Preview</label>
+        <button id="demo-preview" name="preview" type="button">Preview</button>
+      </div>
+      <div class="control-card">
+        <label for="demo-city-button">Show city</label>
+        <button id="demo-city-button" name="showCity" type="button">Show city</button>
+      </div>
+      <div class="control-card">
+        <label for="demo-continue">Continue</label>
+        <button id="demo-continue" name="continue" type="button">Continue</button>
+      </div>
+      </section>
+    </form>
+  </main>
+  <script src="demo.js"></script>
+</body>
+</html>

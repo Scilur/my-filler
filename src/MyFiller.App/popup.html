@@ -16,6 +16,7 @@
     <toggle-button id="btnManageActionSets"
       init-title="Manage Action Sets" init-state-code="show" 
       alt-title="Close" alt-state-code="hide"></toggle-button>
+    <a href="#" id="btnDemo" class="href-button">Demo</a>
   </div>
   <!-- TOP MENU -->
   
@@ -103,7 +104,13 @@
     <div class="frm-field" data-field-type="textbox">
       <span class="field-order" role="img" aria-label="Field 1">1.</span>
       <span class="field-type-icon" role="img" aria-label="Text field" title="Text field"><i class="bi bi-input-cursor-text" aria-hidden="true"></i></span>
-      <input type="text" class="field-selector form-control form-control-sm" placeholder="selector" />
+      <div class="field-selector-control">
+        <input type="text" class="field-selector form-control form-control-sm" placeholder="selector" />
+        <button type="button" class="field-selector-toggle" aria-label="Show matching input IDs" aria-expanded="false">
+          <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="field-selector-options" role="listbox" hidden></div>
+      </div>
       <input type="text" class="field-value form-control form-control-sm" placeholder="value" />
       <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
     </div>
@@ -112,7 +119,13 @@
     <div class="frm-field select-field" data-field-type="select">
       <span class="field-order" role="img" aria-label="Field 1">1.</span>
       <span class="field-type-icon" role="img" aria-label="Select field" title="Select field"><i class="bi bi-menu-button-wide" aria-hidden="true"></i></span>
-      <input type="text" class="field-selector form-control form-control-sm" placeholder="selector" />
+      <div class="field-selector-control">
+        <input type="text" class="field-selector form-control form-control-sm" placeholder="selector" />
+        <button type="button" class="field-selector-toggle" aria-label="Show matching input IDs" aria-expanded="false">
+          <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="field-selector-options" role="listbox" hidden></div>
+      </div>
       <select class="field-value-type form-select form-select-sm" aria-label="Select option by">
         <option value="value">Value</option>
         <option value="text">Text</option>
@@ -126,7 +139,13 @@
     <div class="frm-field toggle-field" data-field-type="toggle">
       <span class="field-order" role="img" aria-label="Field 1">1.</span>
       <span class="field-type-icon" role="img" aria-label="Checkbox field" title="Checkbox field"><i class="bi bi-toggle-on" aria-hidden="true"></i></span>
-      <input type="text" class="field-selector form-control form-control-sm" placeholder="selector" />
+      <div class="field-selector-control">
+        <input type="text" class="field-selector form-control form-control-sm" placeholder="selector" />
+        <button type="button" class="field-selector-toggle" aria-label="Show matching input IDs" aria-expanded="false">
+          <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="field-selector-options" role="listbox" hidden></div>
+      </div>
       <select class="field-value form-select form-select-sm" aria-label="Checkbox state">
         <option value="unchecked">Unchecked</option>
         <option value="checked">Checked</option>
@@ -138,7 +157,13 @@
     <div class="frm-field radio-field" data-field-type="radio">
       <span class="field-order" role="img" aria-label="Field 1">1.</span>
       <span class="field-type-icon" role="img" aria-label="Radio field" title="Radio field"><i class="bi bi-ui-radios" aria-hidden="true"></i></span>
-      <input type="text" class="field-selector form-control form-control-sm" placeholder="radio CSS selector" />
+      <div class="field-selector-control">
+        <input type="text" class="field-selector form-control form-control-sm" placeholder="radio CSS selector" />
+        <button type="button" class="field-selector-toggle" aria-label="Show matching input IDs" aria-expanded="false">
+          <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="field-selector-options" role="listbox" hidden></div>
+      </div>
       <select class="field-value-type form-select form-select-sm" aria-label="Select radio by">
         <option value="value">Value</option>
         <option value="text">Text</option>
@@ -147,13 +172,19 @@
       <input type="text" class="field-value form-control form-control-sm" placeholder="value, text or number" />
       <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
     </div>
-    <div id="clickFieldTemplate" hidden>
-      <div class="frm-field click-field" data-field-type="click">
-        <span class="field-order" role="img" aria-label="Field 1">1.</span>
-        <span class="field-type-icon click-field-icon" role="img" aria-label="Click action" title="Click action"><i class="bi bi-cursor-fill" aria-hidden="true"></i></span>
+  </div>
+  <div id="clickFieldTemplate" hidden>
+    <div class="frm-field click-field" data-field-type="click">
+      <span class="field-order" role="img" aria-label="Field 1">1.</span>
+      <span class="field-type-icon click-field-icon" role="img" aria-label="Click action" title="Click action"><i class="bi bi-cursor-fill" aria-hidden="true"></i></span>
+      <div class="field-selector-control">
         <input type="text" class="field-selector form-control form-control-sm" aria-label="Click target CSS selector" placeholder="target CSS selector" />
-        <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
+        <button type="button" class="field-selector-toggle" aria-label="Show matching input IDs" aria-expanded="false">
+          <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="field-selector-options" role="listbox" hidden></div>
       </div>
+      <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
     </div>
   </div>
   <div id="pauseFieldTemplate" hidden>

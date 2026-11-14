@@ -1,0 +1,104 @@
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 24px;
+  background: #f3f5f8;
+  color: #202a35;
+  font: 15px/1.45 Arial, sans-serif;
+}
+
+main {
+  max-width: 1080px;
+  margin: 0 auto;
+}
+
+header {
+  margin-bottom: 20px;
+}
+
+h1 {
+  margin: 0 0 6px;
+  font-size: 24px;
+}
+
+header p {
+  margin: 0;
+  color: #586574;
+}
+
+.control-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+  align-items: start;
+  gap: 12px;
+}
+
+.control-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  min-width: 0;
+  margin: 0;
+  padding: 14px;
+  border: 1px solid #d5dce5;
+  border-radius: 8px;
+  background: #fff;
+}
+
+fieldset.control-card {
+  padding-top: 8px;
+}
+
+.control-card legend,
+.control-card > label,
+.control-label {
+  color: #344356;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.control-card input[type="text"],
+.control-card select,
+.control-card textarea {
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 9px;
+  border: 1px solid #aeb9c7;
+  border-radius: 4px;
+  background: #fff;
+  color: #202a35;
+  font: inherit;
+}
+
+.control-card textarea {
+  resize: vertical;
+}
+
+.control-card input[type="checkbox"],
+.control-card input[type="radio"] {
+  margin-right: 5px;
+}
+
+.control-card button {
+  min-height: 34px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: #1769aa;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.control-card a {
+  color: #1769aa;
+}
+
+@media (max-width: 520px) {
+  body {
+    padding: 14px;
+  }
+}

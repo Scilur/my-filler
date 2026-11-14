@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const appPath = path.join(__dirname, "..", "src", "MyFiller.App");
 class FakeHTMLInputElement {}
 
-function loadContentScript(targetsBySelector, executionOrder = [], invalidSelectors = [], scheduleTimeout = setTimeout) {
+function loadContentScript(targetsBySelector, executionOrder = [], invalidSelectors = [], scheduleTimeout = setTimeout, pageInputs = {}) {
   let messageListener;
   const context = {
     chrome: {
@@ -17,6 +17,11 @@ function loadContentScript(targetsBySelector, executionOrder = [], invalidSelect
             messageListener = listener;
           }
         }
+      }
+    },
+    document: {
+      querySelectorAll(selector) {
+        return pageInputs[selector] || [];
       }
     },
     setTimeout: scheduleTimeout,
@@ -199,12 +204,21 @@ test("field templates show an accessible icon for each supported type", () => {
     assert.match(template[1], new RegExp(
       `<span class="field-type-icon[^"]*" role="img" aria-label="${label}" title="${label}">\\s*<i class="bi bi-${icon}" aria-hidden="true"><\\/i>\\s*<\\/span>`
     ));
+    assert.equal(
+      (template[1].match(/class="field-selector-control"/g) || []).length,
+      type === "pause" ? 0 : 1,
+      `expected a selector dropdown for ${type === "pause" ? "no " : ""}${type} fields`
+    );
+    if (type !== "pause") {
+      assert.match(template[1], /class="field-selector-toggle"[^>]*aria-expanded="false"/);
+      assert.match(template[1], /class="field-selector-options" role="listbox" hidden/);
+    }
   }
 
   assert.match(popupHtml, /id="btnAddClick"[^>]*class="[^"]*darker-green-circle[^"]*"[^>]*>\+ Click<\/a>/);
   const clickTemplate = popupHtml.match(/<div id="clickFieldTemplate" hidden>\s*<div class="frm-field click-field" data-field-type="click">([\s\S]*?)<\/div>\s*<\/div>/);
   assert.ok(clickTemplate, "expected a click action template");
-  assert.equal((clickTemplate[1].match(/class="field-selector/g) || []).length, 1);
+  assert.equal((clickTemplate[1].match(/class="field-selector form-control/g) || []).length, 1);
   assert.doesNotMatch(clickTemplate[1], /class="field-value/);
 
   assert.match(popupHtml, /id="btnAddPause"[^>]*>\+ Pause<\/a>/);
@@ -214,6 +228,96 @@ test("field templates show an accessible icon for each supported type", () => {
   assert.match(pauseTemplate[1], /class="field-duration[^"]*"[^>]*placeholder="duration \(ms\)"/);
   assert.doesNotMatch(pauseTemplate[1], /field-selector|field-value-type|class="field-value/);
   assert.match(fs.readFileSync(path.join(appPath, "style.css"), "utf8"), /\.pause-field-icon\s*\{\s*color:\s*#14532d;/);
+});
+
+test("selector suggestions include unique IDs from only the requested input type", () => {
+  const textInput = { id: "name" };
+  const selectInput = { id: "country" };
+  const checkbox = { id: "terms" };
+  const radio = { id: "choice" };
+  const button = { id: "submit" };
+  const textboxSelector = 'input:not([type]), input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="tel"], input[type="url"], input[type="number"], input[type="date"], input[type="datetime-local"], input[type="month"], input[type="time"], input[type="week"], textarea';
+  const listener = loadContentScript({}, [], [], setTimeout, {
+    [textboxSelector]: [textInput, { id: "" }, textInput],
+    select: [selectInput],
+    'input[type="checkbox"]': [checkbox],
+    'input[type="radio"]': [radio],
+    'button, a[href], input[type="button"], input[type="submit"], input[type="reset"]': [button]
+  });
+
+  for (const [inputType, expectedId] of [
+    ["textbox", "name"],
+    ["select", "country"],
+    ["toggle", "terms"],
+    ["radio", "choice"],
+    ["click", "submit"]
+  ]) {
+    let response;
+    listener({ action: "GET_SELECTOR_OPTIONS", inputType }, null, value => { response = value; });
+    assert.deepEqual(JSON.parse(JSON.stringify(response.options)), [expectedId]);
+  }
+
+  let response;
+  listener({ action: "GET_SELECTOR_OPTIONS", inputType: "pause" }, null, value => { response = value; });
+  assert.deepEqual(JSON.parse(JSON.stringify(response.options)), []);
+});
+
+test("Demo opens its static page and the page has the requested named controls", () => {
+  const popupHtml = fs.readFileSync(path.join(appPath, "popup.html"), "utf8");
+  const popupScript = fs.readFileSync(path.join(appPath, "popup.js"), "utf8");
+  const demoHtml = fs.readFileSync(path.join(appPath, "demo.html"), "utf8");
+  const demoScript = fs.readFileSync(path.join(appPath, "demo.js"), "utf8");
+  const countTags = pattern => [...demoHtml.matchAll(pattern)].length;
+  const controls = [
+    ...demoHtml.matchAll(/<(input|select|textarea|button|a)\b([^>]*)>/g)
+  ];
+
+  assert.match(popupHtml, /<div class="top-menu">[\s\S]*?id="btnManageActionSets"[\s\S]*?id="btnDemo"[^>]*class="href-button"/);
+  assert.match(popupScript, /chrome\.tabs\.create\(\{\s*url:\s*chrome\.runtime\.getURL\("demo\.html"\)\s*\}\)/);
+  assert.match(popupScript, /GET_DEMO_SELECTOR_OPTIONS/);
+  assert.match(demoHtml, /<script src="demo\.js"><\/script>/);
+  assert.equal(countTags(/<input\b[^>]*type="text"[^>]*>/g), 7);
+  assert.equal(countTags(/<select\b/g), 5);
+  assert.equal(countTags(/<fieldset\b/g), 3);
+  assert.equal(countTags(/<input\b[^>]*type="radio"[^>]*>/g), 10);
+  assert.equal(countTags(/<input\b[^>]*type="checkbox"[^>]*>/g), 3);
+  assert.equal(countTags(/<button\b/g), 5);
+  assert.equal(countTags(/<a\b/g), 4);
+  assert.equal(countTags(/<textarea\b/g), 2);
+
+  for (const [, tag, attributes] of controls) {
+    assert.match(attributes, /\bid="[^"]+"/, `${tag} must have an ID`);
+    assert.match(attributes, /\bname="[^"]+"/, `${tag} must have a name`);
+  }
+  for (const match of demoHtml.matchAll(/<select\b[^>]*>([\s\S]*?)<\/select>/g)) {
+    const optionCount = [...match[1].matchAll(/<option\b/g)].length;
+    assert.ok(optionCount >= 3 && optionCount <= 8, `select has ${optionCount} options`);
+  }
+  for (const match of demoHtml.matchAll(/<fieldset\b[^>]*>([\s\S]*?)<\/fieldset>/g)) {
+    const radioCount = [...match[1].matchAll(/type="radio"/g)].length;
+    assert.ok(radioCount >= 3 && radioCount <= 4, `radio group has ${radioCount} options`);
+  }
+
+  let messageListener;
+  const demoContext = {
+    chrome: {
+      tabs: { getCurrent(callback) { callback({ id: 42 }); } },
+      runtime: { onMessage: { addListener(listener) { messageListener = listener; } } }
+    },
+    document: {
+      querySelectorAll(selector) {
+        return selector === 'input[type="checkbox"]' ? [{ id: "demo-subscribe" }] : [];
+      }
+    }
+  };
+  vm.runInNewContext(demoScript, demoContext);
+  let response;
+  messageListener({
+    action: "GET_DEMO_SELECTOR_OPTIONS",
+    inputType: "toggle",
+    tabId: 42
+  }, null, value => { response = value; });
+  assert.deepEqual(JSON.parse(JSON.stringify(response.options)), ["demo-subscribe"]);
 });
 
 test("ActionSet field controls share a responsive aligned layout", () => {

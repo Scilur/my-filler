@@ -1,7 +1,9 @@
 // Listen for incoming messages from popup.js
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   
-  if (message.action === "FILL_FORM_BEGIN") {
+  if (message.action === "GET_SELECTOR_OPTIONS") {
+    sendResponse({ options: getSelectorOptions(message.inputType) });
+  } else if (message.action === "FILL_FORM_BEGIN") {
     const values = message.payload;
     
     $("#UserName").val(values.username);
@@ -28,6 +30,28 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   
   return true; // Keeps the messaging channel open for asynchronous responses
 });
+
+function getSelectorOptions(inputType) {
+  const selectorsByType = {
+    textbox: 'input:not([type]), input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="tel"], input[type="url"], input[type="number"], input[type="date"], input[type="datetime-local"], input[type="month"], input[type="time"], input[type="week"], textarea',
+    select: "select",
+    toggle: 'input[type="checkbox"]',
+    radio: 'input[type="radio"]',
+    click: 'button, a[href], input[type="button"], input[type="submit"], input[type="reset"]'
+  };
+  const selector = selectorsByType[inputType];
+  if (!selector) {
+    return [];
+  }
+
+  const ids = new Set();
+  document.querySelectorAll(selector).forEach(element => {
+    if (element.id) {
+      ids.add(element.id);
+    }
+  });
+  return Array.from(ids);
+}
 
 const MAX_PAUSE_DURATION_MS = 2147483647;
 
