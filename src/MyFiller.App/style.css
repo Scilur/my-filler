@@ -195,6 +195,10 @@ button.button-custom-small {
     grid-column: 4 / 6;
 }
 
+.frm-field.radio-field .field-value {
+    grid-column: 5;
+}
+
 .field-value-control .field-value {
     padding-right: 28px;
 }

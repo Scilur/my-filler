@@ -228,8 +228,14 @@ test("field templates show an accessible icon for each supported type", () => {
   const style = fs.readFileSync(path.join(appPath, "style.css"), "utf8");
   assert.match(style, /body\s*\{\s*width:\s*750px;/);
   assert.match(style, /\.frm-field\[data-field-type="textbox"\] \.field-value\s*\{\s*grid-column:\s*4 \/ 6;/);
+  assert.match(style, /\.frm-field\.radio-field \.field-value\s*\{\s*grid-column:\s*5;/);
   assert.match(style, /\.frm-field\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*max-content 18px minmax\(0, 1\.25fr\) 88px minmax\(0, 1fr\) 72px;/);
   assert.match(style, /\.frm-field \.field-value-control\s*\{\s*grid-column:\s*5;/);
+  const radioTemplateStart = popupHtml.indexOf('<div id="radioFieldTemplate" hidden>');
+  const clickTemplateStart = popupHtml.indexOf('<div id="clickFieldTemplate" hidden>');
+  const radioTemplate = popupHtml.slice(radioTemplateStart, clickTemplateStart);
+  assert.ok(radioTemplateStart >= 0 && clickTemplateStart > radioTemplateStart, "expected a radio field template");
+  assert.match(radioTemplate, /class="field-value[^"]*" placeholder="value"/);
 
   assert.match(popupHtml, /id="btnAddClick"[^>]*class="[^"]*darker-green-circle[^"]*"[^>]*>\+ Click<\/a>/);
   const clickTemplate = popupHtml.match(/<div id="clickFieldTemplate" hidden>\s*<div class="frm-field click-field" data-field-type="click">([\s\S]*?)<\/div>\s*<\/div>/);
