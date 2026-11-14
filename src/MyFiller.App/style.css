@@ -3,7 +3,7 @@
 }
 
 body {
-    width: 650px; 
+    width: 750px;
     font-family: Arial, 
     sans-serif; 
     padding: 10px; 
@@ -189,6 +189,10 @@ button.button-custom-small {
     grid-column: 4 / 6;
     min-width: 0;
     width: 100%;
+}
+
+.frm-field[data-field-type="textbox"] .field-value {
+    grid-column: 4 / 6;
 }
 
 .field-value-control .field-value {
