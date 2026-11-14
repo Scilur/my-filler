@@ -260,6 +260,10 @@ button.button-custom-small {
     border-color: #9ca3aa;
 }
 
+#chbxIsPinned.form-check-input:not(:checked) {
+    border-color: #9ca3aa;
+}
+
 #status {
     min-height: 16px;
     margin-top: 4px;
