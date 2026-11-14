@@ -579,6 +579,7 @@ test("ActionSet field controls share a responsive aligned layout", () => {
   assert.match(style, /\.frm-field \.btn-remove-field\s*\{[^}]*grid-column:\s*6;[^}]*width:\s*72px;/);
   assert.match(style, /#fieldsContainer \.frm-field \.form-control:not\(:focus\),\s*#fieldsContainer \.frm-field \.form-select:not\(:focus\)\s*\{\s*border-color:\s*#9ca3aa;/);
   assert.match(style, /#chbxIsPinned\.form-check-input:not\(:checked\)\s*\{\s*border-color:\s*#9ca3aa;/);
+  assert.match(style, /#txtSetName\.form-control:not\(:focus\),\s*#urlPathControl \.url-input-row \.form-control:not\(:focus\)\s*\{\s*border-color:\s*#9ca3aa;/);
 });
 
 test("ActionSet Name and Pinned columns vertically center their cells", () => {
