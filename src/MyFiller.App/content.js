@@ -3,6 +3,8 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   
   if (message.action === "GET_SELECTOR_OPTIONS") {
     sendResponse({ options: getSelectorOptions(message.inputType) });
+  } else if (message.action === "GET_FIELD_VALUE_OPTIONS") {
+    sendResponse({ options: getFieldValueOptions(message.selector, message.inputType) });
   } else if (message.action === "FILL_FORM_BEGIN") {
     const values = message.payload;
     

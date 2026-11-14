@@ -49,7 +49,9 @@ function loadContentScript(targetsBySelector, executionOrder = [], invalidSelect
       };
     }
   };
+  vm.runInNewContext(fs.readFileSync(path.join(appPath, "utils", "field-value-options.js"), "utf8"), context);
   vm.runInNewContext(fs.readFileSync(path.join(appPath, "content.js"), "utf8"), context);
+  messageListener.getFieldValueOptionValues = context.getFieldValueOptionValues;
   return messageListener;
 }
 
@@ -215,6 +217,9 @@ test("field templates show an accessible icon for each supported type", () => {
     }
   }
 
+  assert.equal((popupHtml.match(/class="field-value-control"/g) || []).length, 2);
+  assert.equal((popupHtml.match(/class="field-value-toggle"/g) || []).length, 2);
+
   assert.match(popupHtml, /id="btnAddClick"[^>]*class="[^"]*darker-green-circle[^"]*"[^>]*>\+ Click<\/a>/);
   const clickTemplate = popupHtml.match(/<div id="clickFieldTemplate" hidden>\s*<div class="frm-field click-field" data-field-type="click">([\s\S]*?)<\/div>\s*<\/div>/);
   assert.ok(clickTemplate, "expected a click action template");
@@ -260,6 +265,203 @@ test("selector suggestions include unique IDs from only the requested input type
   let response;
   listener({ action: "GET_SELECTOR_OPTIONS", inputType: "pause" }, null, value => { response = value; });
   assert.deepEqual(JSON.parse(JSON.stringify(response.options)), []);
+});
+
+test("Select value options support Value, Text, and 1-based Number criteria", () => {
+  const first = { value: "ca", text: "Canada" };
+  const second = { value: "us", text: "United States" };
+  const select = { tagName: "SELECT", options: [first, second] };
+  const listener = loadContentScript({}, [], [], setTimeout, {
+    "#country": [select]
+  });
+  let response;
+  listener({ action: "GET_FIELD_VALUE_OPTIONS", selector: "#country", inputType: "select" }, null, value => {
+    response = value;
+  });
+
+  const options = JSON.parse(JSON.stringify(response.options));
+  assert.deepEqual(options, [
+    { value: "ca", text: "Canada", number: 1 },
+    { value: "us", text: "United States", number: 2 }
+  ]);
+  assert.deepEqual(
+    ["value", "text", "number"].map(type =>
+      listener.getFieldValueOptionValues(options, type).map(option => option.value)
+    ),
+    [["ca", "us"], ["Canada", "United States"], ["1", "2"]]
+  );
+});
+
+test("Radio value options include only selector matches and visible associated labels", () => {
+  const form = {};
+  const first = createRadio("email", [createLabel("Email")]);
+  const second = createRadio("phone", [createLabel(" Phone   call ")]);
+  const hidden = createRadio("fax", [createLabel("Fax", false)]);
+  const otherGroup = createRadio("other", [createLabel("Other group")]);
+  [first, second, hidden].forEach(radio => {
+    radio.name = "contact";
+    radio.form = form;
+  });
+  otherGroup.name = "delivery";
+  otherGroup.form = form;
+  const listener = loadContentScript({}, [], [], setTimeout, {
+    "#contact-options": [first, second, hidden],
+    "#one-option": [second],
+    "#multiple-groups": [first, otherGroup]
+  });
+
+  let response;
+  listener({ action: "GET_FIELD_VALUE_OPTIONS", selector: "#contact-options", inputType: "radio" }, null, value => {
+    response = value;
+  });
+  const options = JSON.parse(JSON.stringify(response.options));
+  assert.deepEqual(options, [
+    { value: "email", text: "Email", number: 1 },
+    { value: "phone", text: "Phone call", number: 2 },
+    { value: "fax", text: null, number: 3 }
+  ]);
+  assert.deepEqual(
+    ["value", "text", "number"].map(type =>
+      listener.getFieldValueOptionValues(options, type).map(option => option.value)
+    ),
+    [["email", "phone", "fax"], ["Email", "Phone call"], ["1", "2", "3"]]
+  );
+
+  listener({ action: "GET_FIELD_VALUE_OPTIONS", selector: "#one-option", inputType: "radio" }, null, value => {
+    response = value;
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(response.options)), [
+    { value: "phone", text: "Phone call", number: 1 }
+  ]);
+  listener({ action: "GET_FIELD_VALUE_OPTIONS", selector: "#multiple-groups", inputType: "radio" }, null, value => {
+    response = value;
+  });
+  assert.deepEqual(JSON.parse(JSON.stringify(response.options)), []);
+});
+
+test("value options refresh for changed selectors and criteria and omit ambiguous or missing targets", () => {
+  const first = { tagName: "SELECT", options: [{ value: "a", text: "Alpha" }] };
+  const second = { tagName: "SELECT", options: [{ value: "b", text: "Beta" }] };
+  const listener = loadContentScript({}, [], [], setTimeout, {
+    "#first": [first],
+    "#second": [second],
+    "select": [first, second],
+    "#empty": [{ tagName: "SELECT", options: [] }],
+    "#not-select": [{ tagName: "DIV" }]
+  });
+  const readOptions = selector => {
+    let response;
+    listener({ action: "GET_FIELD_VALUE_OPTIONS", selector, inputType: "select" }, null, value => {
+      response = value;
+    });
+    return JSON.parse(JSON.stringify(response.options));
+  };
+
+  const firstOptions = readOptions("#first");
+  const secondOptions = readOptions("#second");
+  assert.deepEqual(firstOptions, [{ value: "a", text: "Alpha", number: 1 }]);
+  assert.deepEqual(secondOptions, [{ value: "b", text: "Beta", number: 1 }]);
+  assert.equal(listener.getFieldValueOptionValues(firstOptions, "value")[0].value, "a");
+  assert.equal(listener.getFieldValueOptionValues(firstOptions, "text")[0].value, "Alpha");
+  assert.equal(listener.getFieldValueOptionValues(firstOptions, "number")[0].value, "1");
+  assert.deepEqual(readOptions("select"), []);
+  assert.deepEqual(readOptions("#empty"), []);
+  assert.deepEqual(readOptions("#missing"), []);
+  assert.deepEqual(readOptions("#not-select"), []);
+});
+
+test("value picker renders the current selector and value criterion", async () => {
+  const requests = [];
+  const displayed = [];
+  let selector = "#country";
+  let valueType = "value";
+  let activeTab = { id: 5, url: "https://example.test" };
+  const field = {
+    dataset: { fieldType: "select" },
+    querySelector(query) {
+      if (query === ".field-selector") return { value: selector };
+      if (query === ".field-value-type") return { value: valueType };
+    }
+  };
+  const optionsList = {
+    hidden: false,
+    replaceChildren(message) {
+      displayed.length = 0;
+      displayed.push(message.textContent);
+    },
+    appendChild(option) {
+      displayed.push(option.textContent);
+    }
+  };
+  Object.defineProperty(optionsList, "textContent", {
+    set(value) {
+      if (value === "") displayed.length = 0;
+    }
+  });
+  const input = { value: "" };
+  const icon = { classList: { replace() {} } };
+  const toggle = { setAttribute() {}, querySelector: () => icon };
+  const valueControl = {
+    classList: { contains: () => true },
+    closest: () => field,
+    querySelector(query) {
+      if (query === ".field-value-options") return optionsList;
+      if (query === ".field-value-toggle") return toggle;
+      if (query === ".field-value") return input;
+    }
+  };
+  const document = {
+    createElement() {
+      return {
+        dataset: {},
+        setAttribute() {},
+        addEventListener() {},
+        textContent: ""
+      };
+    }
+  };
+  const context = {
+    $: () => ({ ready() {} }),
+    document,
+    chrome: {
+      tabs: {
+        async query() { return activeTab ? [activeTab] : []; },
+        async sendMessage(tabId, message) {
+          requests.push(message);
+          return { options: message.selector === "#country"
+            ? [{ value: "ca", text: "Canada", number: 1 }]
+            : [{ value: "large", text: "Large", number: 1 }] };
+        }
+      },
+      runtime: { getURL: path => `chrome-extension://test/${path}` }
+    }
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(appPath, "utils", "field-value-options.js"), "utf8"), context);
+  vm.runInNewContext(fs.readFileSync(path.join(appPath, "popup.js"), "utf8"), context);
+
+  await context.loadFieldValueOptions(valueControl);
+  assert.deepEqual(displayed, ["ca"]);
+
+  valueType = "text";
+  await context.loadFieldValueOptions(valueControl);
+  assert.deepEqual(displayed, ["Canada"]);
+
+  selector = "#size";
+  valueType = "number";
+  await context.loadFieldValueOptions(valueControl);
+  assert.deepEqual(displayed, ["1"]);
+  assert.deepEqual(requests.map(request => request.selector), ["#country", "#country", "#size"]);
+  assert.deepEqual(requests.map(request => request.inputType), ["select", "select", "select"]);
+
+  selector = "";
+  await context.loadFieldValueOptions(valueControl);
+  assert.deepEqual(displayed, ["Choose a control first."]);
+  assert.equal(requests.length, 3);
+
+  selector = "#country";
+  activeTab = null;
+  await context.loadFieldValueOptions(valueControl);
+  assert.deepEqual(displayed, ["No active page found."]);
 });
 
 test("Demo opens its static page and the page has the requested named controls", () => {
@@ -310,6 +512,7 @@ test("Demo opens its static page and the page has the requested named controls",
       }
     }
   };
+  vm.runInNewContext(fs.readFileSync(path.join(appPath, "utils", "field-value-options.js"), "utf8"), demoContext);
   vm.runInNewContext(demoScript, demoContext);
   let response;
   messageListener({
@@ -318,6 +521,22 @@ test("Demo opens its static page and the page has the requested named controls",
     tabId: 42
   }, null, value => { response = value; });
   assert.deepEqual(JSON.parse(JSON.stringify(response.options)), ["demo-subscribe"]);
+
+  const demoSelect = {
+    tagName: "SELECT",
+    options: [{ value: "ca", text: "Canada" }]
+  };
+  demoContext.document.querySelectorAll = selector =>
+    selector === "#demo-country" ? [demoSelect] : [];
+  messageListener({
+    action: "GET_DEMO_FIELD_VALUE_OPTIONS",
+    inputType: "select",
+    selector: "#demo-country",
+    tabId: 42
+  }, null, value => { response = value; });
+  assert.deepEqual(JSON.parse(JSON.stringify(response.options)), [
+    { value: "ca", text: "Canada", number: 1 }
+  ]);
 });
 
 test("ActionSet field controls share a responsive aligned layout", () => {
@@ -771,6 +990,7 @@ function createRadio(value, labels = [], checked = false) {
   return new class extends FakeHTMLInputElement {
     constructor() {
       super();
+      this.tagName = "INPUT";
       this.type = "radio";
       this.value = value;
       this.labels = labels;

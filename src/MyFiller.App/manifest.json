@@ -17,6 +17,7 @@
       "matches": ["<all_urls>"],
       "js": [
         "./libs/jquery-4.0.0/jquery-4.0.0.slim.min.js",
+        "utils/field-value-options.js",
         "content.js"
       ]
     }

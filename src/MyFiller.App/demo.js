@@ -5,6 +5,11 @@ chrome.tabs.getCurrent(tab => {
 });
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+  if (message.action === "GET_DEMO_FIELD_VALUE_OPTIONS" && message.tabId === demoTabId) {
+    sendResponse({ options: getFieldValueOptions(message.selector, message.inputType) });
+    return false;
+  }
+
   if (message.action !== "GET_DEMO_SELECTOR_OPTIONS" || message.tabId !== demoTabId) {
     return false;
   }
