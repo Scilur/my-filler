@@ -97,9 +97,79 @@ button.button-custom-small {
     min-width: 0;
 }
 
-.frm-field .field-selector {
+.frm-field .field-selector-control {
     grid-column: 3;
+    position: relative;
     min-width: 0;
+    width: 100%;
+}
+
+.frm-field .field-selector {
+    width: 100%;
+    padding-right: 28px;
+}
+
+.field-selector-toggle {
+    position: absolute;
+    top: 1px;
+    right: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: calc(100% - 2px);
+    padding: 0;
+    border: 0;
+    border-radius: 0 0.25rem 0.25rem 0;
+    background: transparent;
+    color: #555;
+    font-size: 11px;
+}
+
+.field-selector-toggle:hover {
+    background: #e9ecef;
+    color: #212529;
+}
+
+.field-selector-options {
+    position: absolute;
+    top: calc(100% + 2px);
+    left: 0;
+    z-index: 1000;
+    width: 100%;
+    max-height: 160px;
+    overflow-y: auto;
+    border: 1px solid #9ca3aa;
+    border-radius: 4px;
+    background: #fff;
+    box-shadow: 0 2px 6px rgb(0 0 0 / 20%);
+}
+
+.field-selector-control.is-open {
+    z-index: 1000;
+}
+
+.field-selector-option,
+.field-selector-empty {
+    display: block;
+    width: 100%;
+    margin: 0;
+    padding: 5px 8px;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    color: #212529;
+    font-size: 12px;
+    line-height: 1.4;
+    text-align: left;
+}
+
+.field-selector-option:hover {
+    background: #e9ecef;
+}
+
+.field-selector-empty {
+    color: #6c757d;
 }
 
 .frm-field .field-value-type {
@@ -117,7 +187,7 @@ button.button-custom-small {
     grid-column: 5;
 }
 
-.frm-field.click-field .field-selector,
+.frm-field.click-field .field-selector-control,
 .frm-field .field-duration {
     grid-column: 3 / 6;
 }

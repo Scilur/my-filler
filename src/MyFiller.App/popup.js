@@ -72,6 +72,11 @@ $(document).ready(async function() {
     updateActionSetFieldNumbers();
   });
 
+  $("#fieldsContainer").on("click", ".field-selector-toggle", async function(e) {
+    e.preventDefault();
+    await toggleFieldSelectorOptions(this.closest(".field-selector-control"));
+  });
+
   $('#btnSendLoginData').on('click', async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id || !tab?.url) return;
@@ -370,6 +375,84 @@ function updateActionSetFieldNumbers() {
       orderLabel.setAttribute("aria-label", `Field ${fieldNumber}`);
     }
   });
+}
+
+async function toggleFieldSelectorOptions(selectorControl) {
+  const toggle = selectorControl.querySelector(".field-selector-toggle");
+  const icon = toggle.querySelector("i");
+  const optionsList = selectorControl.querySelector(".field-selector-options");
+  const isOpen = selectorControl.classList.contains("is-open");
+
+  if (isOpen) {
+    selectorControl.classList.remove("is-open");
+    optionsList.hidden = true;
+    toggle.setAttribute("aria-expanded", "false");
+    icon.classList.replace("bi-chevron-up", "bi-chevron-down");
+    return;
+  }
+
+  document.querySelectorAll(".field-selector-control.is-open").forEach(closeFieldSelectorOptions);
+  selectorControl.classList.add("is-open");
+  optionsList.hidden = false;
+  optionsList.textContent = "";
+  toggle.setAttribute("aria-expanded", "true");
+  icon.classList.replace("bi-chevron-down", "bi-chevron-up");
+
+  const showMessage = message => {
+    const messageElement = document.createElement("div");
+    messageElement.className = "field-selector-empty";
+    messageElement.textContent = message;
+    optionsList.replaceChildren(messageElement);
+  };
+
+  let tab;
+  try {
+    [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (!tab?.id) {
+      showMessage("No active page found.");
+      return;
+    }
+
+    const field = selectorControl.closest(".frm-field");
+    const response = await chrome.tabs.sendMessage(tab.id, {
+      action: "GET_SELECTOR_OPTIONS",
+      inputType: field.dataset.fieldType
+    });
+    if (!selectorControl.classList.contains("is-open")) {
+      return;
+    }
+
+    if (!Array.isArray(response?.options) || response.options.length === 0) {
+      showMessage("No matching input IDs found.");
+      return;
+    }
+
+    response.options.forEach(id => {
+      const option = document.createElement("button");
+      option.type = "button";
+      option.className = "field-selector-option";
+      option.setAttribute("role", "option");
+      option.textContent = `#${id}`;
+      option.dataset.selector = `#${CSS.escape(id)}`;
+      option.addEventListener("click", () => {
+        selectorControl.querySelector(".field-selector").value = option.dataset.selector;
+        closeFieldSelectorOptions(selectorControl);
+      });
+      optionsList.appendChild(option);
+    });
+  } catch {
+    if (selectorControl.classList.contains("is-open")) {
+      showMessage("Unable to load IDs. Refresh the page and try again.");
+    }
+  }
+}
+
+function closeFieldSelectorOptions(selectorControl) {
+  selectorControl.classList.remove("is-open");
+  selectorControl.querySelector(".field-selector-options").hidden = true;
+  const toggle = selectorControl.querySelector(".field-selector-toggle");
+  toggle.setAttribute("aria-expanded", "false");
+  toggle.querySelector("i").classList.replace("bi-chevron-up", "bi-chevron-down");
 }
 
 function populateActionSetForm(item) {
