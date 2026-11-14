@@ -15,6 +15,11 @@ $(document).ready(async function() {
     hideManageActionSets();
   });
 
+  $("#btnDemo").on("click", function(e) {
+    e.preventDefault();
+    chrome.tabs.create({ url: chrome.runtime.getURL("demo.html") });
+  });
+
 
   $("#divActionSetDetails").hide();
 
@@ -414,10 +419,17 @@ async function toggleFieldSelectorOptions(selectorControl) {
     }
 
     const field = selectorControl.closest(".frm-field");
-    const response = await chrome.tabs.sendMessage(tab.id, {
-      action: "GET_SELECTOR_OPTIONS",
-      inputType: field.dataset.fieldType
-    });
+    const request = { inputType: field.dataset.fieldType };
+    const response = tab.url?.startsWith(chrome.runtime.getURL("demo.html"))
+      ? await chrome.runtime.sendMessage({
+        ...request,
+        action: "GET_DEMO_SELECTOR_OPTIONS",
+        tabId: tab.id
+      })
+      : await chrome.tabs.sendMessage(tab.id, {
+        ...request,
+        action: "GET_SELECTOR_OPTIONS"
+      });
     if (!selectorControl.classList.contains("is-open")) {
       return;
     }

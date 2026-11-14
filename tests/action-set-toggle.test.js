@@ -262,6 +262,64 @@ test("selector suggestions include unique IDs from only the requested input type
   assert.deepEqual(JSON.parse(JSON.stringify(response.options)), []);
 });
 
+test("Demo opens its static page and the page has the requested named controls", () => {
+  const popupHtml = fs.readFileSync(path.join(appPath, "popup.html"), "utf8");
+  const popupScript = fs.readFileSync(path.join(appPath, "popup.js"), "utf8");
+  const demoHtml = fs.readFileSync(path.join(appPath, "demo.html"), "utf8");
+  const demoScript = fs.readFileSync(path.join(appPath, "demo.js"), "utf8");
+  const countTags = pattern => [...demoHtml.matchAll(pattern)].length;
+  const controls = [
+    ...demoHtml.matchAll(/<(input|select|textarea|button|a)\b([^>]*)>/g)
+  ];
+
+  assert.match(popupHtml, /<div class="top-menu">[\s\S]*?id="btnManageActionSets"[\s\S]*?id="btnDemo"[^>]*class="href-button"/);
+  assert.match(popupScript, /chrome\.tabs\.create\(\{\s*url:\s*chrome\.runtime\.getURL\("demo\.html"\)\s*\}\)/);
+  assert.match(popupScript, /GET_DEMO_SELECTOR_OPTIONS/);
+  assert.match(demoHtml, /<script src="demo\.js"><\/script>/);
+  assert.equal(countTags(/<input\b[^>]*type="text"[^>]*>/g), 7);
+  assert.equal(countTags(/<select\b/g), 5);
+  assert.equal(countTags(/<fieldset\b/g), 3);
+  assert.equal(countTags(/<input\b[^>]*type="radio"[^>]*>/g), 10);
+  assert.equal(countTags(/<input\b[^>]*type="checkbox"[^>]*>/g), 3);
+  assert.equal(countTags(/<button\b/g), 5);
+  assert.equal(countTags(/<a\b/g), 4);
+  assert.equal(countTags(/<textarea\b/g), 2);
+
+  for (const [, tag, attributes] of controls) {
+    assert.match(attributes, /\bid="[^"]+"/, `${tag} must have an ID`);
+    assert.match(attributes, /\bname="[^"]+"/, `${tag} must have a name`);
+  }
+  for (const match of demoHtml.matchAll(/<select\b[^>]*>([\s\S]*?)<\/select>/g)) {
+    const optionCount = [...match[1].matchAll(/<option\b/g)].length;
+    assert.ok(optionCount >= 3 && optionCount <= 8, `select has ${optionCount} options`);
+  }
+  for (const match of demoHtml.matchAll(/<fieldset\b[^>]*>([\s\S]*?)<\/fieldset>/g)) {
+    const radioCount = [...match[1].matchAll(/type="radio"/g)].length;
+    assert.ok(radioCount >= 3 && radioCount <= 4, `radio group has ${radioCount} options`);
+  }
+
+  let messageListener;
+  const demoContext = {
+    chrome: {
+      tabs: { getCurrent(callback) { callback({ id: 42 }); } },
+      runtime: { onMessage: { addListener(listener) { messageListener = listener; } } }
+    },
+    document: {
+      querySelectorAll(selector) {
+        return selector === 'input[type="checkbox"]' ? [{ id: "demo-subscribe" }] : [];
+      }
+    }
+  };
+  vm.runInNewContext(demoScript, demoContext);
+  let response;
+  messageListener({
+    action: "GET_DEMO_SELECTOR_OPTIONS",
+    inputType: "toggle",
+    tabId: 42
+  }, null, value => { response = value; });
+  assert.deepEqual(JSON.parse(JSON.stringify(response.options)), ["demo-subscribe"]);
+});
+
 test("ActionSet field controls share a responsive aligned layout", () => {
   const popupHtml = fs.readFileSync(path.join(appPath, "popup.html"), "utf8");
   const style = fs.readFileSync(path.join(appPath, "style.css"), "utf8");
