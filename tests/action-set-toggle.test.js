@@ -222,8 +222,8 @@ test("field templates show an accessible icon for each supported type", () => {
     }
   }
 
-  assert.equal((popupHtml.match(/class="field-value-control"/g) || []).length, 1);
-  assert.equal((popupHtml.match(/class="field-value-toggle"/g) || []).length, 1);
+  assert.equal((popupHtml.match(/class="field-value-control"/g) || []).length, 2);
+  assert.equal((popupHtml.match(/class="field-value-toggle"/g) || []).length, 2);
   const textboxTemplateStart = popupHtml.indexOf('<div id="fieldTemplate" hidden>');
   const selectTemplateStart = popupHtml.indexOf('<div id="selectFieldTemplate" hidden>');
   const textboxTemplate = popupHtml.slice(textboxTemplateStart, selectTemplateStart);
@@ -241,6 +241,7 @@ test("field templates show an accessible icon for each supported type", () => {
   const radioTemplate = popupHtml.slice(radioTemplateStart, clickTemplateStart);
   assert.ok(radioTemplateStart >= 0 && clickTemplateStart > radioTemplateStart, "expected a radio field template");
   assert.match(radioTemplate, /class="field-value[^"]*" placeholder="value"/);
+  assert.match(radioTemplate, /class="field-value-control">[\s\S]*class="field-value-toggle"[^>]*aria-expanded="false"[\s\S]*class="field-value-options" role="listbox" hidden/);
 
   assert.match(popupHtml, /id="btnAddClick"[^>]*class="[^"]*darker-green-circle[^"]*"[^>]*>\+ Click<\/a>/);
   const clickTemplate = popupHtml.match(/<div id="clickFieldTemplate" hidden>\s*<div class="frm-field click-field" data-field-type="click">([\s\S]*?)<\/div>\s*<\/div>/);
@@ -578,6 +579,114 @@ test("value picker renders the current selector and value criterion", async () =
   activeTab = null;
   await context.loadFieldValueOptions(valueControl);
   assert.deepEqual(displayed, ["No active page found."]);
+});
+
+test("Radio group selector uses the popup value picker and refreshes Value, Text, and Number", async () => {
+  const requests = [];
+  const displayed = [];
+  const groupSelector = 'input[type="radio"][name=contact]';
+  let valueType = "value";
+  const selectorInput = { value: "" };
+  const valueTypeInput = { get value() { return valueType; } };
+  const field = {
+    dataset: { fieldType: "radio" },
+    querySelector(query) {
+      if (query === ".field-selector") return selectorInput;
+      if (query === ".field-value-type") return valueTypeInput;
+    }
+  };
+  const optionsList = {
+    hidden: true,
+    replaceChildren(message) {
+      displayed.length = 0;
+      displayed.push(message.textContent);
+    },
+    appendChild(option) {
+      displayed.push(option.textContent);
+    }
+  };
+  Object.defineProperty(optionsList, "textContent", {
+    set(value) {
+      if (value === "") displayed.length = 0;
+    }
+  });
+  const valueInput = { value: "" };
+  const icon = { classList: { replace() {} } };
+  const toggle = { setAttribute() {}, querySelector: () => icon };
+  const valueControl = {
+    classList: {
+      isOpen: false,
+      contains(className) { return className === "is-open" && this.isOpen; },
+      add(className) { if (className === "is-open") this.isOpen = true; },
+      remove(className) { if (className === "is-open") this.isOpen = false; }
+    },
+    closest: () => field,
+    querySelector(query) {
+      if (query === ".field-value-options") return optionsList;
+      if (query === ".field-value-toggle") return toggle;
+      if (query === ".field-value") return valueInput;
+    }
+  };
+  field.querySelector = query => {
+    if (query === ".field-selector") return selectorInput;
+    if (query === ".field-value-type") return valueTypeInput;
+    if (query === ".field-value-control") return valueControl;
+  };
+  const document = {
+    querySelectorAll() { return []; },
+    createElement() {
+      return {
+        dataset: {},
+        setAttribute() {},
+        addEventListener() {},
+        textContent: ""
+      };
+    }
+  };
+  const context = {
+    $: () => ({ ready() {} }),
+    document,
+    chrome: {
+      tabs: {
+        async query() { return [{ id: 5, url: "https://example.test" }]; },
+        async sendMessage(tabId, message) {
+          requests.push(message);
+          return {
+            options: [
+              { value: "email", text: "Email", number: 1 },
+              { value: "phone", text: "Phone", number: 2 }
+            ]
+          };
+        }
+      },
+      runtime: { getURL: path => `chrome-extension://test/${path}` }
+    }
+  };
+  vm.runInNewContext(fs.readFileSync(path.join(appPath, "utils", "field-value-options.js"), "utf8"), context);
+  vm.runInNewContext(fs.readFileSync(path.join(appPath, "popup.js"), "utf8"), context);
+
+  await context.toggleFieldValueOptions(valueControl);
+  assert.deepEqual(displayed, ["Choose a control first."]);
+  selectorInput.value = groupSelector;
+  context.refreshOpenFieldValueOptions(field);
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(displayed, ["email", "phone"]);
+  assert.deepEqual(JSON.parse(JSON.stringify(requests[0])), {
+    inputType: "radio",
+    selector: groupSelector,
+    action: "GET_FIELD_VALUE_OPTIONS"
+  });
+
+  for (const [type, expected] of [
+    ["text", ["Email", "Phone"]],
+    ["number", ["1", "2"]]
+  ]) {
+    valueType = type;
+    context.refreshOpenFieldValueOptions(field);
+    await new Promise(resolve => setImmediate(resolve));
+    assert.deepEqual(displayed, expected);
+  }
+  assert.equal(requests.length, 3);
 });
 
 test("Demo opens its static page and the page has the requested named controls", () => {
