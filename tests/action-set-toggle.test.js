@@ -222,17 +222,19 @@ test("field templates show an accessible icon for each supported type", () => {
     }
   }
 
-  assert.equal((popupHtml.match(/class="field-value-control"/g) || []).length, 2);
-  assert.equal((popupHtml.match(/class="field-value-toggle"/g) || []).length, 2);
+  assert.equal((popupHtml.match(/class="field-value-control"/g) || []).length, 3);
+  assert.equal((popupHtml.match(/class="field-value-toggle"/g) || []).length, 3);
   const textboxTemplateStart = popupHtml.indexOf('<div id="fieldTemplate" hidden>');
   const selectTemplateStart = popupHtml.indexOf('<div id="selectFieldTemplate" hidden>');
   const textboxTemplate = popupHtml.slice(textboxTemplateStart, selectTemplateStart);
   assert.ok(textboxTemplateStart >= 0 && selectTemplateStart > textboxTemplateStart, "expected a textbox field template");
-  assert.doesNotMatch(textboxTemplate, /field-value-control|field-value-toggle|field-value-options/);
+  assert.match(textboxTemplate, /class="field-values-list form-select form-select-sm"/);
+  assert.match(textboxTemplate, /class="field-value-control">[\s\S]*class="field-value-toggle"[^>]*hidden[\s\S]*class="field-value-options" role="listbox" hidden/);
   assert.match(textboxTemplate, /<input type="text" class="field-value[^"]*"[^>]*\/>/);
   const style = fs.readFileSync(path.join(appPath, "style.css"), "utf8");
   assert.match(style, /body\s*\{\s*width:\s*750px;/);
-  assert.match(style, /\.frm-field\[data-field-type="textbox"\] \.field-value\s*\{\s*grid-column:\s*4 \/ 6;/);
+  assert.match(style, /\.frm-field\[data-field-type="textbox"\] \.field-value\s*\{\s*grid-column:\s*5;/);
+  assert.match(style, /\.frm-field \.field-values-list\s*\{\s*grid-column:\s*4;/);
   assert.match(style, /\.frm-field\.radio-field \.field-value\s*\{\s*grid-column:\s*5;/);
   assert.match(style, /\.frm-field\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*max-content 18px minmax\(0, 1\.25fr\) 88px minmax\(0, 1fr\) 72px;/);
   assert.match(style, /\.frm-field \.field-value-control\s*\{\s*grid-column:\s*5;/);

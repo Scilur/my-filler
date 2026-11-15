@@ -13,9 +13,14 @@
 <body>
   <!-- TOP MENU -->
   <div class="top-menu">
-    <toggle-button id="btnManageActionSets"
-      init-title="Manage Action Sets" init-state-code="show" 
-      alt-title="Close" alt-state-code="hide"></toggle-button>
+    <div class="top-menu-buttons">
+      <toggle-button id="btnManageActionSets"
+        init-title="Manage Action Sets" init-state-code="show"
+        alt-title="Close" alt-state-code="hide"></toggle-button>
+      <toggle-button id="btnManageValuesLists"
+        init-title="Manage Values Lists" init-state-code="show"
+        alt-title="Close" alt-state-code="hide"></toggle-button>
+    </div>
     <a href="#" id="btnDemo" class="href-button">Demo</a>
   </div>
   <!-- TOP MENU -->
@@ -89,6 +94,49 @@
   </div>
   <!-- ACTION SETS MANAGEMENT -->  
 
+  <!-- VALUES LISTS MANAGEMENT -->
+  <div id="divManageValuesLists">
+    <div class="card">
+      <div class="card-body">
+        <div id="tableValuesLists"></div>
+        <div class="separator-s"></div>
+        <div class="table-actions">
+          <a href="#" id="btnAddValuesList" class="button-custom-small href-button-circle-md green-circle">Add Values List</a>
+        </div>
+      </div>
+    </div>
+
+    <div id="divValuesListDetails">
+      <div class="separator-s"></div>
+      <div class="card">
+        <div class="card-body">
+          <input type="text" id="txtValuesListName" class="form-control form-control-sm" placeholder="Values List Name" />
+          <div class="separator-s"></div>
+          <div id="tableListValues"></div>
+          <div class="separator-s"></div>
+          <div id="divNewListValueForm">
+            <input type="text" id="txtNewListValue" class="form-control form-control-sm" placeholder="Value" />
+            <div class="action-row">
+              <a href="#" id="btnSaveNewListValue" class="button-custom-small href-button-circle-sm green-circle">Add</a>
+              <a href="#" id="btnCancelNewListValue" class="button-custom-small href-button-circle-sm orange-circle">Cancel</a>
+            </div>
+          </div>
+          <div class="table-actions">
+            <a href="#" id="btnAddListValue" class="button-custom-small href-button-circle-sm green-circle">Add</a>
+          </div>
+          <div class="action-row">
+            <a href="#" id="btnSaveValuesList" class="button-custom-small href-button-circle-sm blue-circle">Save</a>
+            <div class="action-buttons">
+              <a href="#" id="btnCancelValuesList" class="button-custom-small href-button-circle-sm orange-circle">Cancel</a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="separator-s"></div>
+  </div>
+  <!-- VALUES LISTS MANAGEMENT -->
+
   <!-- ACTIONS BUTTONS -->
   <div class="card">
     <div class="card-body">
@@ -111,7 +159,16 @@
         </button>
         <div class="field-selector-options" role="listbox" hidden></div>
       </div>
-      <input type="text" class="field-value form-control form-control-sm" placeholder="value" />
+      <select class="field-values-list form-select form-select-sm" aria-label="Choose a values list">
+        <option value="">No values list</option>
+      </select>
+      <div class="field-value-control">
+        <input type="text" class="field-value form-control form-control-sm" placeholder="value" />
+        <button type="button" class="field-value-toggle" aria-label="Show values from selected list" aria-expanded="false" hidden>
+          <i class="bi bi-chevron-down" aria-hidden="true"></i>
+        </button>
+        <div class="field-value-options" role="listbox" hidden></div>
+      </div>
       <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
     </div>
   </div>
@@ -215,6 +272,7 @@
   <script src="./libs/tabulator-6.5.0/tabulator.min.js"></script>
   
   <script src="./modules/action-set-repository.js"></script>
+  <script src="./modules/values-list-repository.js"></script>
   <script src="./utils/url-tools.js"></script>
   <script src="./utils/field-value-options.js"></script>
   

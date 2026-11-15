@@ -18,6 +18,12 @@ body {
     margin-bottom: 10px;
 }
 
+.top-menu-buttons {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
 button { 
     width: 100%; 
     padding: 8px; 
@@ -192,7 +198,16 @@ button.button-custom-small {
 }
 
 .frm-field[data-field-type="textbox"] .field-value {
-    grid-column: 4 / 6;
+    grid-column: 5;
+}
+
+.frm-field .field-values-list {
+    grid-column: 4;
+    min-width: 0;
+}
+
+.frm-field[data-field-type="textbox"] .field-value-control {
+    grid-column: 5;
 }
 
 .frm-field.radio-field .field-value {
@@ -218,6 +233,10 @@ button.button-custom-small {
     background: transparent;
     color: #555;
     font-size: 11px;
+}
+
+.field-value-toggle[hidden] {
+    display: none;
 }
 
 .field-value-toggle:hover {
@@ -404,10 +423,21 @@ button.button-custom-small {
     overflow: visible;
 }
 
-#tableAll .tabulator-cell button {
+#tableAll .tabulator-cell button,
+#tableValuesLists .tabulator-cell button,
+#tableListValues .tabulator-cell button {
     width: auto;
     padding: 3px 8px;
     margin: 2px 4px 2px 0;
+}
+
+#tableValuesLists .tabulator-cell,
+#tableListValues .tabulator-cell {
+    overflow: visible;
+}
+
+.value-list-inline-input {
+    width: 100%;
 }
 
 .table-actions {

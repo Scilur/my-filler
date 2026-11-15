@@ -3,16 +3,32 @@ const MAIN_PAGE_ACCOUNT = "MAIN-PAGE-ACCOUNT";
 
 
 let tableShowAll = null;
+let tableValuesLists = null;
+let tableListValues = null;
+let valuesListDraft = null;
+let editingListValueId = null;
 
 
 
 $(document).ready(async function() {
   const btnManageActionSets = $('#btnManageActionSets')[0];
   btnManageActionSets.onClick("show", function() {
+    hideManageValuesLists();
+    resetToggleButton($('#btnManageValuesLists')[0]);
     showManageActionSets();
   });
   btnManageActionSets.onClick("hide", function() {
     hideManageActionSets();
+  });
+
+  const btnManageValuesLists = $('#btnManageValuesLists')[0];
+  btnManageValuesLists.onClick("show", function() {
+    hideManageActionSets();
+    resetToggleButton($('#btnManageActionSets')[0]);
+    showManageValuesLists();
+  });
+  btnManageValuesLists.onClick("hide", function() {
+    hideManageValuesLists();
   });
 
   $("#btnDemo").on("click", function(e) {
@@ -24,7 +40,9 @@ $(document).ready(async function() {
   $("#divActionSetDetails").hide();
 
   $("#divManageActionSets").hide();
-  
+  $("#divValuesListDetails").hide();
+  $("#divManageValuesLists").hide();
+  $("#divNewListValueForm").hide();
 
   $("#btnClearActionSet").on("click", function(e) {
     e.preventDefault();
@@ -95,6 +113,14 @@ $(document).ready(async function() {
     refreshOpenFieldValueOptions(this.closest(".frm-field"));
   });
 
+  $("#fieldsContainer").on("change", ".field-values-list", function() {
+    const field = this.closest(".frm-field");
+    const valueControl = field.querySelector(".field-value-control");
+    const toggle = valueControl.querySelector(".field-value-toggle");
+    toggle.hidden = !this.value;
+    closeFieldValueOptions(valueControl);
+  });
+
   $('#btnSendLoginData').on('click', async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id || !tab?.url) return;
@@ -151,12 +177,49 @@ $(document).ready(async function() {
     beginAddActionSet();
   });
 
+  $("#btnAddValuesList").on("click", function(e) {
+    e.preventDefault();
+    beginAddValuesList();
+  });
+
+  $("#btnSaveValuesList").on("click", async function(e) {
+    e.preventDefault();
+    await saveValuesList();
+  });
+
+  $("#btnCancelValuesList").on("click", function(e) {
+    e.preventDefault();
+    cancelValuesListEdit();
+  });
+
+  $("#btnAddListValue").on("click", function(e) {
+    e.preventDefault();
+    $("#txtNewListValue").val("");
+    $("#divNewListValueForm").show();
+    $("#btnAddListValue").hide();
+  });
+
+  $("#btnSaveNewListValue").on("click", function(e) {
+    e.preventDefault();
+    addListValue($("#txtNewListValue").val() || "");
+  });
+
+  $("#btnCancelNewListValue").on("click", function(e) {
+    e.preventDefault();
+    $("#divNewListValueForm").hide();
+    $("#btnAddListValue").show();
+  });
+
 
 });
 
 
 async function showManageActionSets() {
+  if (tableShowAll) {
+    tableShowAll.destroy();
+  }
   tableShowAll = await initTable("#tableAll");
+  await refreshValuesListMenus();
   $("#divManageActionSets").show();
 }
 
@@ -164,6 +227,250 @@ async function hideManageActionSets() {
   $("#divManageActionSets").hide();
 }
 
+function resetToggleButton(button) {
+  if (button && button.activeState !== 0) {
+    button.activeState = 0;
+    button.render();
+  }
+}
+
+async function showManageValuesLists() {
+  tableValuesLists = await initValuesListsTable();
+  await refreshValuesListMenus();
+  $("#divManageValuesLists").show();
+}
+
+function hideManageValuesLists() {
+  $("#divManageValuesLists").hide();
+}
+
+async function initValuesListsTable() {
+  const lists = await DRE.ValuesListRepository.getAll();
+  if (tableValuesLists) {
+    tableValuesLists.destroy();
+  }
+  return new Tabulator("#tableValuesLists", {
+    data: lists.map(valuesListEntityToGridItem),
+    layout: "fitColumns",
+    placeholder: "No values lists yet.",
+    columns: [
+      { title: "Name", field: "name", vertAlign: "middle", resizable: true },
+      {
+        title: "Actions",
+        width: 120,
+        resizable: false,
+        formatter: valuesListActionsFormatter,
+        cellClick: valuesListCellClick
+      }
+    ]
+  });
+}
+
+function valuesListEntityToGridItem(list) {
+  return { id: list.id, name: list.name || "", data: list };
+}
+
+function valuesListActionsFormatter() {
+  return '<button class="btn btn-sm btn-primary btn-edit-values-list" title="Edit"><i class="bi bi-pencil-square"></i></button>' +
+    '<button class="btn btn-sm btn-danger btn-remove-values-list" title="Remove"><i class="bi bi-trash"></i></button>';
+}
+
+async function valuesListCellClick(event, cell) {
+  const button = event.target.closest("button");
+  if (!button) {
+    return;
+  }
+  const list = cell.getRow().getData().data;
+  if (button.classList.contains("btn-edit-values-list")) {
+    beginEditValuesList(list);
+    return;
+  }
+  if (button.classList.contains("btn-remove-values-list") &&
+      window.confirm(`Remove values list "${list.name}"?`)) {
+    await DRE.ValuesListRepository.remove(list.id);
+    if (valuesListDraft?.id === list.id) {
+      cancelValuesListEdit();
+    }
+    await updateValuesListsGrid();
+    await refreshValuesListMenus();
+  }
+}
+
+async function updateValuesListsGrid() {
+  if (!tableValuesLists) {
+    return;
+  }
+  const lists = await DRE.ValuesListRepository.getAll();
+  await tableValuesLists.setData(lists.map(valuesListEntityToGridItem));
+}
+
+function copyValuesList(list) {
+  return {
+    id: list.id || crypto.randomUUID(),
+    name: list.name || "",
+    values: Array.isArray(list.values) ? list.values.map(value =>
+      typeof value === "object" && value !== null
+        ? { id: value.id || crypto.randomUUID(), value: value.value ?? "" }
+        : { id: crypto.randomUUID(), value: value ?? "" }
+    ) : []
+  };
+}
+
+function beginAddValuesList() {
+  beginEditValuesList(DRE.ValuesListRepository.getNew());
+}
+
+function beginEditValuesList(list) {
+  valuesListDraft = copyValuesList(list);
+  editingListValueId = null;
+  $("#txtValuesListName").val(valuesListDraft.name);
+  $("#divNewListValueForm").hide();
+  $("#btnAddListValue").show();
+  $("#divValuesListDetails").show();
+  if (tableListValues) {
+    tableListValues.destroy();
+  }
+  tableListValues = new Tabulator("#tableListValues", {
+    data: valuesListDraft.values,
+    layout: "fitColumns",
+    placeholder: "No values yet.",
+    columns: [
+      { title: "Value", field: "value", formatter: listValueFormatter, vertAlign: "middle" },
+      {
+        title: "Actions",
+        width: 150,
+        resizable: false,
+        formatter: listValueActionsFormatter,
+        cellClick: listValueCellClick
+      }
+    ]
+  });
+}
+
+function listValueFormatter(cell) {
+  const value = cell.getValue();
+  const row = cell.getRow().getData();
+  if (row.id !== editingListValueId) {
+    return value;
+  }
+  const input = document.createElement("input");
+  input.type = "text";
+  input.className = "form-control form-control-sm value-list-inline-input";
+  input.value = value ?? "";
+  input.setAttribute("aria-label", "Edit value");
+  return input;
+}
+
+function listValueActionsFormatter(cell) {
+  const row = cell.getRow().getData();
+  if (row.id === editingListValueId) {
+    return '<button class="btn btn-sm btn-success btn-save-list-value" title="Save"><i class="bi bi-check-lg"></i></button>' +
+      '<button class="btn btn-sm btn-secondary btn-cancel-list-value" title="Cancel"><i class="bi bi-x-lg"></i></button>' +
+      '<button class="btn btn-sm btn-danger btn-delete-list-value" title="Delete"><i class="bi bi-trash"></i></button>';
+  }
+  return '<button class="btn btn-sm btn-primary btn-edit-list-value" title="Edit"><i class="bi bi-pencil-square"></i></button>' +
+    '<button class="btn btn-sm btn-danger btn-delete-list-value" title="Delete"><i class="bi bi-trash"></i></button>';
+}
+
+async function listValueCellClick(event, cell) {
+  const button = event.target.closest("button");
+  if (!button || !valuesListDraft) {
+    return;
+  }
+  const value = cell.getRow().getData();
+  if (button.classList.contains("btn-edit-list-value")) {
+    editingListValueId = value.id;
+  } else if (button.classList.contains("btn-save-list-value")) {
+    commitEditingListValue(cell.getRow());
+  } else if (button.classList.contains("btn-cancel-list-value")) {
+    editingListValueId = null;
+  } else if (button.classList.contains("btn-delete-list-value")) {
+    valuesListDraft.values = valuesListDraft.values.filter(item => item.id !== value.id);
+    editingListValueId = null;
+  }
+  await tableListValues.setData(valuesListDraft.values);
+}
+
+function commitEditingListValue(row) {
+  const input = row.getElement().querySelector(".value-list-inline-input");
+  const value = valuesListDraft.values.find(item => item.id === editingListValueId);
+  if (input && value) {
+    value.value = input.value;
+  }
+  editingListValueId = null;
+}
+
+async function addListValue(value) {
+  if (!valuesListDraft) {
+    return;
+  }
+  valuesListDraft.values.push({ id: crypto.randomUUID(), value });
+  await tableListValues.setData(valuesListDraft.values);
+  $("#txtNewListValue").val("");
+  $("#divNewListValueForm").hide();
+  $("#btnAddListValue").show();
+}
+
+async function saveValuesList() {
+  if (!valuesListDraft) {
+    return;
+  }
+  if (editingListValueId) {
+    const row = tableListValues.getRows().find(item => item.getData().id === editingListValueId);
+    if (row) {
+      commitEditingListValue(row);
+    }
+  }
+  valuesListDraft.name = $("#txtValuesListName").val() || "";
+  await DRE.ValuesListRepository.upsert(valuesListDraft);
+  valuesListDraft = null;
+  editingListValueId = null;
+  $("#divValuesListDetails").hide();
+  await updateValuesListsGrid();
+  await refreshValuesListMenus();
+}
+
+function cancelValuesListEdit() {
+  valuesListDraft = null;
+  editingListValueId = null;
+  $("#divValuesListDetails").hide();
+}
+
+async function refreshValuesListMenu(field) {
+  const lists = await DRE.ValuesListRepository.getAll();
+  const fields = field
+    ? [field]
+    : Array.from(document.querySelectorAll(".field-values-list"));
+  fields.forEach(currentField => {
+    const select = currentField.matches(".field-values-list")
+      ? currentField
+      : currentField.querySelector(".field-values-list");
+    if (!select) {
+      return;
+    }
+    const selectedId = select.value;
+    select.replaceChildren();
+    const emptyOption = document.createElement("option");
+    emptyOption.value = "";
+    emptyOption.textContent = lists.length ? "No values list" : "No values lists available";
+    select.appendChild(emptyOption);
+    lists.forEach(list => {
+      const option = document.createElement("option");
+      option.value = list.id;
+      option.textContent = list.name;
+      select.appendChild(option);
+    });
+    select.value = lists.some(list => list.id === selectedId) ? selectedId : "";
+    const valueToggle = currentField.querySelector(".field-value-toggle");
+    if (valueToggle) {
+      valueToggle.hidden = !select.value;
+    }
+  });
+}
+
+async function refreshValuesListMenus() {
+  await refreshValuesListMenu();
+}
 
 
 async function beginAddActionSet() {
@@ -381,6 +688,9 @@ function addActionSetField(field) {
 
   fieldsContainer.appendChild(clone);
   updateActionSetFieldNumbers();
+  if (clone.querySelector(".field-values-list")) {
+    refreshValuesListMenu(clone);
+  }
 }
 
 function updateActionSetFieldNumbers() {
@@ -497,7 +807,59 @@ async function toggleFieldValueOptions(valueControl) {
   const toggle = valueControl.querySelector(".field-value-toggle");
   toggle.setAttribute("aria-expanded", "true");
   toggle.querySelector("i").classList.replace("bi-chevron-down", "bi-chevron-up");
-  await loadFieldValueOptions(valueControl);
+  const field = valueControl.closest(".frm-field");
+  if (field?.dataset.fieldType === "textbox") {
+    await loadTextboxValueOptions(valueControl);
+  } else {
+    await loadFieldValueOptions(valueControl);
+  }
+}
+
+async function loadTextboxValueOptions(valueControl) {
+  const field = valueControl.closest(".frm-field");
+  const listSelect = field.querySelector(".field-values-list");
+  const listId = listSelect.value;
+  const optionsList = valueControl.querySelector(".field-value-options");
+  optionsList.textContent = "";
+
+  const showMessage = message => {
+    const messageElement = document.createElement("div");
+    messageElement.className = "field-selector-empty";
+    messageElement.textContent = message;
+    optionsList.replaceChildren(messageElement);
+  };
+
+  if (!listId) {
+    showMessage("Choose a values list first.");
+    return;
+  }
+
+  const isCurrentRequest = () =>
+    valueControl.classList.contains("is-open") &&
+    listSelect.value === listId;
+
+  const list = await DRE.ValuesListRepository.findById(listId);
+  if (!isCurrentRequest()) {
+    return;
+  }
+  if (!list || !Array.isArray(list.values) || list.values.length === 0) {
+    showMessage("No values in this list.");
+    return;
+  }
+
+  list.values.forEach(item => {
+    const value = typeof item === "object" && item !== null ? item.value : item;
+    const option = document.createElement("button");
+    option.type = "button";
+    option.className = "field-selector-option";
+    option.setAttribute("role", "option");
+    option.textContent = value ?? "";
+    option.addEventListener("click", () => {
+      valueControl.querySelector(".field-value").value = value ?? "";
+      closeFieldValueOptions(valueControl);
+    });
+    optionsList.appendChild(option);
+  });
 }
 
 async function loadFieldValueOptions(valueControl) {
@@ -575,7 +937,11 @@ async function loadFieldValueOptions(valueControl) {
 function refreshOpenFieldValueOptions(field) {
   const valueControl = field?.querySelector(".field-value-control");
   if (valueControl?.classList.contains("is-open")) {
-    loadFieldValueOptions(valueControl);
+    if (field.dataset.fieldType === "textbox") {
+      loadTextboxValueOptions(valueControl);
+    } else {
+      loadFieldValueOptions(valueControl);
+    }
   }
 }
 
