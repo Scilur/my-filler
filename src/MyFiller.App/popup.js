@@ -423,6 +423,9 @@ async function toggleFieldSelectorOptions(selectorControl) {
     optionsList.replaceChildren(messageElement);
   };
 
+  const field = selectorControl.closest(".frm-field");
+  const isRadio = field?.dataset.fieldType === "radio";
+
   let tab;
   try {
     [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -431,7 +434,6 @@ async function toggleFieldSelectorOptions(selectorControl) {
       return;
     }
 
-    const field = selectorControl.closest(".frm-field");
     const request = { inputType: field.dataset.fieldType };
     const response = tab.url?.startsWith(chrome.runtime.getURL("demo.html"))
       ? await chrome.runtime.sendMessage({
@@ -448,17 +450,17 @@ async function toggleFieldSelectorOptions(selectorControl) {
     }
 
     if (!Array.isArray(response?.options) || response.options.length === 0) {
-      showMessage("No matching input IDs found.");
+      showMessage(isRadio ? "No named radio groups found." : "No matching input IDs found.");
       return;
     }
 
-    response.options.forEach(id => {
+    response.options.forEach(value => {
       const option = document.createElement("button");
       option.type = "button";
       option.className = "field-selector-option";
       option.setAttribute("role", "option");
-      option.textContent = `#${id}`;
-      option.dataset.selector = `#${CSS.escape(id)}`;
+      option.textContent = isRadio ? value : `#${value}`;
+      option.dataset.selector = isRadio ? value : `#${CSS.escape(value)}`;
       option.addEventListener("click", () => {
         selectorControl.querySelector(".field-selector").value = option.dataset.selector;
         selectorControl.querySelector(".field-selector").dispatchEvent(new Event("input", { bubbles: true }));
@@ -468,7 +470,9 @@ async function toggleFieldSelectorOptions(selectorControl) {
     });
   } catch {
     if (selectorControl.classList.contains("is-open")) {
-      showMessage("Unable to load IDs. Refresh the page and try again.");
+      showMessage(isRadio
+        ? "Unable to load radio groups. Refresh the page and try again."
+        : "Unable to load IDs. Refresh the page and try again.");
     }
   }
 }

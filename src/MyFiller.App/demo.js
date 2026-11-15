@@ -14,17 +14,30 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
     return false;
   }
 
+  sendResponse({ options: getDemoSelectorOptions(message.inputType) });
+  return false;
+});
+
+function getDemoSelectorOptions(inputType) {
+  if (inputType === "radio") {
+    const names = new Set();
+    document.querySelectorAll('input[type="radio"]').forEach(element => {
+      if (element.name) {
+        names.add(element.name);
+      }
+    });
+    return Array.from(names, name => `input[type="radio"][name=${CSS.escape(name)}]`);
+  }
+
   const selectorsByType = {
     textbox: 'input:not([type]), input[type="text"], input[type="email"], input[type="password"], input[type="search"], input[type="tel"], input[type="url"], input[type="number"], input[type="date"], input[type="datetime-local"], input[type="month"], input[type="time"], input[type="week"], textarea',
     select: "select",
     toggle: 'input[type="checkbox"]',
-    radio: 'input[type="radio"]',
     click: 'button, a[href], input[type="button"], input[type="submit"], input[type="reset"]'
   };
-  const selector = selectorsByType[message.inputType];
+  const selector = selectorsByType[inputType];
   const ids = selector
     ? new Set(Array.from(document.querySelectorAll(selector), element => element.id).filter(Boolean))
     : new Set();
-  sendResponse({ options: Array.from(ids) });
-  return false;
-});
+  return Array.from(ids);
+}
