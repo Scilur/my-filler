@@ -376,10 +376,6 @@ button.button-custom-small {
     padding: 0 6px;
 }
 
-.field-add-buttons .button-custom-small:nth-child(5) {
-    grid-column: 1;
-}
-
 .darker-green-circle {
     background-color: #218838;
     color: #fff;
