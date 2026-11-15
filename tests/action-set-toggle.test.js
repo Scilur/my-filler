@@ -782,7 +782,7 @@ test("ActionSet field controls share a responsive aligned layout", () => {
   );
   assert.match(style, /\.field-add-buttons\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*repeat\(auto-fill,/);
   assert.match(style, /\.field-add-buttons \.button-custom-small\s*\{[^}]*width:\s*100%;[^}]*min-height:\s*24px;[^}]*height:\s*24px;[^}]*white-space:\s*normal;/);
-  assert.match(style, /\.field-add-buttons \.button-custom-small:nth-child\(5\)\s*\{\s*grid-column:\s*1;/);
+  assert.doesNotMatch(style, /\.field-add-buttons \.button-custom-small:nth-child\(5\)/);
   assert.match(style, /\.frm-field\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:[^;]*72px;/);
   assert.match(style, /\.frm-field \.btn-remove-field\s*\{[^}]*grid-column:\s*6;[^}]*width:\s*72px;/);
   assert.match(style, /#fieldsContainer \.frm-field \.form-control:not\(:focus\),\s*#fieldsContainer \.frm-field \.form-select:not\(:focus\)\s*\{\s*border-color:\s*#9ca3aa;/);
