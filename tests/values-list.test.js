@@ -218,7 +218,8 @@ test("Textbox picker uses only the selected list, preserves duplicates/empty ite
     find(selector) {
       const values = {
         ".field-selector": "#name",
-        ".field-value": input.value
+        ".field-value": input.value,
+        ".field-values-list": listSelect.value
       };
       return { val: () => values[selector] };
     }
@@ -244,8 +245,19 @@ test("Textbox picker uses only the selected list, preserves duplicates/empty ite
     ? { getVal: () => ({ urlPartType: "full-url", url: "" }) }
     : null;
   const actionSet = JSON.parse(JSON.stringify(context.readActionSetFromForm()));
-  assert.deepEqual(actionSet.values, [{ type: "textbox", selector: "#name", value: "manual entry" }]);
-  assert.equal(Object.hasOwn(actionSet.values[0], "valuesListId"), false);
+  assert.deepEqual(actionSet.values, [{
+    type: "textbox",
+    selector: "#name",
+    value: "manual entry",
+    valuesListId: "names"
+  }]);
+
+  listSelect.value = "";
+  const manualOnlyActionSet = JSON.parse(JSON.stringify(context.readActionSetFromForm()));
+  assert.deepEqual(manualOnlyActionSet.values, [
+    { type: "textbox", selector: "#name", value: "manual entry" }
+  ]);
+  assert.equal(Object.hasOwn(manualOnlyActionSet.values[0], "valuesListId"), false);
 });
 
 test("values-list editor can edit, add, and delete individual entries without collapsing duplicates", async () => {
