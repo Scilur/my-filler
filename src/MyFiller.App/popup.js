@@ -215,12 +215,13 @@ $(document).ready(async function() {
 
 
 async function showManageActionSets() {
-  if (tableShowAll) {
-    tableShowAll.destroy();
-  }
-  tableShowAll = await initTable("#tableAll");
-  await refreshValuesListMenus();
   $("#divManageActionSets").show();
+  if (!tableShowAll) {
+    tableShowAll = initTable("#tableAll");
+  }
+  await updateGrid(tableShowAll);
+  await refreshValuesListMenus();
+  tableShowAll.redraw(true);
 }
 
 async function hideManageActionSets() {
@@ -235,22 +236,22 @@ function resetToggleButton(button) {
 }
 
 async function showManageValuesLists() {
-  tableValuesLists = await initValuesListsTable();
-  await refreshValuesListMenus();
   $("#divManageValuesLists").show();
+  if (!tableValuesLists) {
+    tableValuesLists = initValuesListsTable();
+  }
+  await updateValuesListsGrid();
+  await refreshValuesListMenus();
+  tableValuesLists.redraw(true);
 }
 
 function hideManageValuesLists() {
   $("#divManageValuesLists").hide();
 }
 
-async function initValuesListsTable() {
-  const lists = await DRE.ValuesListRepository.getAll();
-  if (tableValuesLists) {
-    tableValuesLists.destroy();
-  }
+function initValuesListsTable() {
   return new Tabulator("#tableValuesLists", {
-    data: lists.map(valuesListEntityToGridItem),
+    data: [],
     layout: "fitColumns",
     placeholder: "No values lists yet.",
     columns: [
@@ -488,7 +489,7 @@ async function beginEditActionSet(actionSet) {
 async function updateGrid(gridTable) {
   const fullData = await DRE.ActionSetRepository.getAll();
   const all = fullData.map(item => actionSetEntityToGridItem(item));
-  gridTable.setData(all);
+  await gridTable.setData(all);
 }
 
 async function saveActionSet() {
@@ -506,11 +507,9 @@ function cancelActionSetEdit() {
   $("#btnSetValues").show();
 }
 
-async function initTable(containerId) {
-  const fullData = await DRE.ActionSetRepository.getAll();
-  const all = fullData.map(item => actionSetEntityToGridItem(item));
+function initTable(containerId) {
   return new Tabulator(containerId, {
-    data: all,
+    data: [],
     layout: "fitColumns",
     columns: buildColumnsDefinition(),
   });
