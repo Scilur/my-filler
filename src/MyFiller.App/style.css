@@ -326,6 +326,11 @@ button.button-custom-small {
     vertical-align: middle;
 }
 
+#btnAddValuesList {
+    width: 130px;
+    white-space: nowrap;
+}
+
 #btnRemoveField {
     margin-left: 0;
     margin-right: 0;

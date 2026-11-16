@@ -90,9 +90,11 @@ test("values-list repository persists CRUD and preserves empty and duplicate val
 
 test("values-list management UI offers Name and Actions columns and an editor below the list", () => {
   const html = fs.readFileSync(path.join(appPath, "popup.html"), "utf8");
+  const style = fs.readFileSync(path.join(appPath, "style.css"), "utf8");
   assert.match(html, /id="btnManageValuesLists"/);
   assert.match(html, /id="tableValuesLists"/);
   assert.match(html, /id="btnAddValuesList"[^>]*>Add Values List<\/a>/);
+  assert.match(style, /#btnAddValuesList\s*\{\s*width:\s*130px;\s*white-space:\s*nowrap;/);
   assert.match(html, /id="tableListValues"/);
   assert.match(html, /id="btnAddListValue"/);
   assert.match(html, /id="btnSaveValuesList"/);
