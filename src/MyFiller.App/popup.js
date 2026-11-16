@@ -437,7 +437,7 @@ function cancelValuesListEdit() {
   $("#divValuesListDetails").hide();
 }
 
-async function refreshValuesListMenu(field) {
+async function refreshValuesListMenu(field, preferredSelectedId) {
   const lists = await DRE.ValuesListRepository.getAll();
   const fields = field
     ? [field]
@@ -449,7 +449,7 @@ async function refreshValuesListMenu(field) {
     if (!select) {
       return;
     }
-    const selectedId = select.value;
+    const selectedId = preferredSelectedId ?? select.value;
     select.replaceChildren();
     const emptyOption = document.createElement("option");
     emptyOption.value = "";
@@ -600,7 +600,7 @@ async function populateActionSetDetails(actionSetId) {
   let item = await DRE.ActionSetRepository.findById(actionSetId)
     ?? DRE.ActionSetRepository.getNew();
 
-  populateActionSetForm(item);
+  await populateActionSetForm(item);
 
   $("#actionSetDetails").show();
 
@@ -645,14 +645,20 @@ function readActionSetFromForm() {
         : "value";
       pageData.values.push({ type: fieldType, selector: fieldSelector, valueType, value: fieldValue });
     } else {
-      pageData.values.push({ type: fieldType, selector: fieldSelector, value: fieldValue });
+      const valuesListId = $(this).find(".field-values-list").val();
+      pageData.values.push({
+        type: fieldType,
+        selector: fieldSelector,
+        value: fieldValue,
+        ...(valuesListId ? { valuesListId } : {})
+      });
     }
   });
 
   return pageData;
 }
 
-function addActionSetField(field) {
+async function addActionSetField(field) {
   const fieldType = ["select", "toggle", "radio", "click", "pause"].includes(field?.type) ? field.type : "textbox";
   const templateId = fieldType === "select" ? "selectFieldTemplate" : fieldType === "toggle" ? "toggleFieldTemplate" : fieldType === "radio" ? "radioFieldTemplate" : fieldType === "click" ? "clickFieldTemplate" : fieldType === "pause" ? "pauseFieldTemplate" : "fieldTemplate";
   const template = document.getElementById(templateId);
@@ -688,7 +694,7 @@ function addActionSetField(field) {
   fieldsContainer.appendChild(clone);
   updateActionSetFieldNumbers();
   if (clone.querySelector(".field-values-list")) {
-    refreshValuesListMenu(clone);
+    await refreshValuesListMenu(clone, field?.valuesListId);
   }
 }
 
@@ -952,7 +958,7 @@ function closeFieldValueOptions(valueControl) {
   toggle.querySelector("i").classList.replace("bi-chevron-up", "bi-chevron-down");
 }
 
-function populateActionSetForm(item) {
+async function populateActionSetForm(item) {
   $("#txtActionSetId").val(item.id || "");
   $("#txtSetName").val(item.name || "");
   $("#chbxIsPinned").prop("checked", Boolean(item.isPinned));
@@ -962,12 +968,12 @@ function populateActionSetForm(item) {
   
   const values = item?.values;
   if (!!values && Array.isArray(values)) {
-    values.forEach((item) => {
-      addActionSetField({
-        ...item,
-        type: ["select", "toggle", "radio", "click", "pause"].includes(item?.type) ? item.type : "textbox"
+    for (const field of values) {
+      await addActionSetField({
+        ...field,
+        type: ["select", "toggle", "radio", "click", "pause"].includes(field?.type) ? field.type : "textbox"
       });
-    });
+    }
   }
 }
 

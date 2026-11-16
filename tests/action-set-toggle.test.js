@@ -80,7 +80,9 @@ function createPopupContext() {
       },
       ".field-selector": { value: "" },
       ".field-value": { value: "" },
-      ".field-value-type": { value: "" }
+      ".field-value-type": { value: "" },
+      ".field-values-list": createValuesListSelect(),
+      ".field-value-toggle": { hidden: true }
     };
     if (type === "click") {
       delete controls[".field-value"];
@@ -94,6 +96,9 @@ function createPopupContext() {
       dataset: { fieldType: type },
       querySelector(selector) {
         return controls[selector];
+      },
+      matches() {
+        return false;
       },
       find(selector) {
         const control = controls[selector];
@@ -116,6 +121,14 @@ function createPopupContext() {
     pauseFieldTemplate: "pause"
   };
   const document = {
+    createElement(tagName) {
+      return { tagName, value: "", textContent: "" };
+    },
+    querySelectorAll(selector) {
+      return selector === ".field-values-list"
+        ? state.fields.map(field => field.querySelector(selector)).filter(Boolean)
+        : [];
+    },
     getElementById(id) {
       if (id === "urlPathControl") {
         return { getVal: () => ({ urlPartType: "full-url", url: "https://example.test" }), setVal() {} };
@@ -186,9 +199,42 @@ function createPopupContext() {
   $.fn = {};
   $.ready = () => {};
 
-  const context = { $, document, crypto: { randomUUID: () => "new-id" } };
+  const context = {
+    $,
+    document,
+    crypto: { randomUUID: () => "new-id" },
+    DRE: {
+      ValuesListRepository: {
+        async getAll() {
+          return [{ id: "source-list", name: "First Names" }];
+        }
+      }
+    }
+  };
   vm.runInNewContext(fs.readFileSync(path.join(appPath, "popup.js"), "utf8"), context);
   return { context, state };
+}
+
+function createValuesListSelect() {
+  const options = [];
+  let value = "";
+  return {
+    options,
+    get value() { return value; },
+    set value(nextValue) {
+      value = options.some(option => option.value === nextValue) ? nextValue : "";
+    },
+    replaceChildren() {
+      options.length = 0;
+      value = "";
+    },
+    appendChild(option) {
+      options.push(option);
+      if (options.length === 1) {
+        value = option.value;
+      }
+    }
+  };
 }
 
 test("field templates show an accessible icon for each supported type", () => {
@@ -836,11 +882,16 @@ test("saving keeps the editor open for repeat saves until Cancel closes it", asy
       async getAll() {
         return savedActionSets;
       }
+    },
+    ValuesListRepository: {
+      async getAll() {
+        return [{ id: "source-list", name: "First Names" }];
+      }
     }
   };
   context.testTable = { setData(data) { gridData = data; } };
   vm.runInNewContext("tableShowAll = testTable", context);
-  context.addActionSetField({ type: "textbox", selector: "#name", value: "Ada" });
+  await context.addActionSetField({ type: "textbox", selector: "#name", value: "Ada" });
   context.$("#txtSetName").val("Profile");
 
   await context.saveActionSet();
@@ -865,13 +916,13 @@ test("saving keeps the editor open for repeat saves until Cancel closes it", asy
   assert.equal(state.fields.length, 0);
 });
 
-test("ActionSet field numbers follow the current DOM order", () => {
+test("ActionSet field numbers follow the current DOM order", async () => {
   const { context, state } = createPopupContext();
-  context.addActionSetField({ type: "textbox" });
-  context.addActionSetField({ type: "select" });
-  context.addActionSetField({ type: "toggle" });
-  context.addActionSetField({ type: "click", selector: "#target" });
-  context.addActionSetField({ type: "pause", duration: "250" });
+  await context.addActionSetField({ type: "textbox" });
+  await context.addActionSetField({ type: "select" });
+  await context.addActionSetField({ type: "toggle" });
+  await context.addActionSetField({ type: "click", selector: "#target" });
+  await context.addActionSetField({ type: "pause", duration: "250" });
 
   assert.deepEqual(state.fields.map(field => field.querySelector(".field-order").textContent), ["1.", "2.", "3.", "4.", "5."]);
   assert.equal(state.fields[3].dataset.fieldType, "click");
@@ -1080,13 +1131,23 @@ test("mixed field types are filled in their stored ActionSet order", () => {
   assert.equal(response.status, "Success!");
 });
 
-test("editing and saving ActionSet fields preserves all supported types and legacy fields", () => {
+test("editing and saving ActionSet fields preserves all supported types and legacy fields", async () => {
   const { context, state } = createPopupContext();
+  const savedActionSets = new Map();
+  context.DRE.ActionSetRepository = {
+    async upsert(item) {
+      savedActionSets.set(item.id, JSON.parse(JSON.stringify(item)));
+    },
+    async findById(id) {
+      return savedActionSets.get(id) || null;
+    }
+  };
   const original = {
     id: "action-set",
     name: "Example",
     values: [
       { type: "textbox", selector: "#name", value: "Ada" },
+      { type: "textbox", selector: "#city", value: "Toronto", valuesListId: "source-list" },
       { type: "click", selector: "#submit" },
       { type: "pause", duration: "125" },
       { type: "select", selector: "#country", valueType: "text", value: "Canada" },
@@ -1098,7 +1159,7 @@ test("editing and saving ActionSet fields preserves all supported types and lega
     ]
   };
 
-  context.populateActionSetForm(original);
+  await context.populateActionSetForm(original);
   const firstSave = context.readActionSetFromForm();
   const firstSaveValues = JSON.parse(JSON.stringify(firstSave.values));
   assert.deepEqual(firstSaveValues, original.values.map(field => ({
@@ -1107,10 +1168,34 @@ test("editing and saving ActionSet fields preserves all supported types and lega
     ...(field.type === "radio" && !field.valueType ? { valueType: "value" } : {})
   })));
 
+  assert.equal(firstSaveValues[1].valuesListId, "source-list");
+  assert.equal(state.fields[1].querySelector(".field-values-list").value, "source-list");
+  assert.equal(firstSaveValues[1].value, "Toronto");
+
   state.fields = [];
-  context.populateActionSetForm(firstSave);
+  await context.DRE.ActionSetRepository.upsert(firstSave);
+  const reloadedActionSet = await context.DRE.ActionSetRepository.findById(original.id);
+  await context.populateActionSetForm(reloadedActionSet);
   const secondSave = context.readActionSetFromForm();
   assert.deepEqual(JSON.parse(JSON.stringify(secondSave.values)), firstSaveValues);
+});
+
+test("legacy Textbox fields and Textbox fields with a missing source list keep their literal without a selection", async () => {
+  const { context, state } = createPopupContext();
+  await context.populateActionSetForm({
+    values: [
+      { type: "textbox", selector: "#legacy", value: "legacy value" },
+      { type: "textbox", selector: "#removed", value: "saved literal", valuesListId: "removed-list" }
+    ]
+  });
+
+  assert.equal(state.fields[0].querySelector(".field-values-list").value, "");
+  assert.equal(state.fields[1].querySelector(".field-values-list").value, "");
+  const values = JSON.parse(JSON.stringify(context.readActionSetFromForm().values));
+  assert.deepEqual(values, [
+    { type: "textbox", selector: "#legacy", value: "legacy value" },
+    { type: "textbox", selector: "#removed", value: "saved literal" }
+  ]);
 });
 
 test("pause waits in the stored action order before continuing", async () => {
