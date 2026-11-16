@@ -767,22 +767,31 @@ test("Demo opens its static page and the page has the requested named controls",
 test("ActionSet field controls share a responsive aligned layout", () => {
   const popupHtml = fs.readFileSync(path.join(appPath, "popup.html"), "utf8");
   const style = fs.readFileSync(path.join(appPath, "style.css"), "utf8");
-  const addButtons = popupHtml.match(/<div class="field-add-buttons">([\s\S]*?)<\/div>/);
+  const addButtons = popupHtml.match(
+    /<div class="field-add-buttons">\s*<div class="field-add-standard-buttons">([\s\S]*?)<\/div>\s*<div class="field-add-action-buttons">([\s\S]*?)<\/div>\s*<\/div>/
+  );
 
   assert.ok(addButtons, "expected a shared add-button container");
   assert.deepEqual(
-    [...addButtons[1].matchAll(/id="(btnAddField|btnAddSelectValue|btnAddToggle|btnAddRadio|btnAddClick|btnAddPause)"/g)]
+    [...addButtons[1].matchAll(/id="(btnAddField|btnAddSelectValue|btnAddToggle|btnAddRadio)"/g)]
       .map(match => match[1]),
-    ["btnAddField", "btnAddSelectValue", "btnAddToggle", "btnAddRadio", "btnAddClick", "btnAddPause"]
+    ["btnAddField", "btnAddSelectValue", "btnAddToggle", "btnAddRadio"]
   );
   assert.deepEqual(
-    [...addButtons[1].matchAll(/id="btnAdd(?:Field|SelectValue|Toggle|Radio|Click|Pause)"[^>]*>([^<]+)<\/a>/g)]
+    [...addButtons[2].matchAll(/id="(btnAddClick|btnAddPause)"/g)]
+      .map(match => match[1]),
+    ["btnAddClick", "btnAddPause"]
+  );
+  assert.deepEqual(
+    [...`${addButtons[1]}${addButtons[2]}`.matchAll(/id="btnAdd(?:Field|SelectValue|Toggle|Radio|Click|Pause)"[^>]*>([^<]+)<\/a>/g)]
       .map(match => match[1]),
     ["+ Textbox", "+ Select", "+ Toggle", "+ Radio", "+ Click", "+ Pause"]
   );
-  assert.match(style, /\.field-add-buttons\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*repeat\(auto-fill,/);
+  assert.match(style, /\.field-add-buttons\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*minmax\(0,\s*2fr\)\s+minmax\(0,\s*1fr\);/);
+  assert.match(style, /\.field-add-standard-buttons\s*\{\s*grid-template-columns:\s*repeat\(4,\s*minmax\(0,\s*1fr\)\);/);
+  assert.match(style, /\.field-add-action-buttons\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
+  assert.match(style, /@media\s*\(max-width:\s*620px\)\s*\{\s*\.field-add-buttons\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\);\s*\}\s*\.field-add-action-buttons\s*\{\s*justify-self:\s*end;\s*width:\s*min\(100%,\s*240px\);/);
   assert.match(style, /\.field-add-buttons \.button-custom-small\s*\{[^}]*width:\s*100%;[^}]*min-height:\s*24px;[^}]*height:\s*24px;[^}]*white-space:\s*normal;/);
-  assert.doesNotMatch(style, /\.field-add-buttons \.button-custom-small:nth-child\(5\)/);
   assert.match(style, /\.frm-field\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:[^;]*72px;/);
   assert.match(style, /\.frm-field \.btn-remove-field\s*\{[^}]*grid-column:\s*6;[^}]*width:\s*72px;/);
   assert.match(style, /#fieldsContainer \.frm-field \.form-control:not\(:focus\),\s*#fieldsContainer \.frm-field \.form-select:not\(:focus\)\s*\{\s*border-color:\s*#9ca3aa;/);
