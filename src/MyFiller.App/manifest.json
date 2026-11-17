@@ -7,7 +7,9 @@
     "activeTab",
     "storage",
     "scripting",
-    "tabs"
+    "tabs",
+    "bookmarks",
+    "downloads"
   ],
   "action": {
     "default_popup": "popup.html"

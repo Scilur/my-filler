@@ -36,6 +36,11 @@ $(document).ready(async function() {
     chrome.tabs.create({ url: chrome.runtime.getURL("demo.html") });
   });
 
+  $("#btnGetBookmarks").on("click", async function(e) {
+    e.preventDefault();
+    await exportBookmarks();
+  });
+
 
   $("#divActionSetDetails").hide();
 
@@ -212,6 +217,20 @@ $(document).ready(async function() {
 
 
 });
+
+async function exportBookmarks() {
+  $("#bookmarksExportError").text("");
+  try {
+    const tree = await chrome.bookmarks.getTree();
+    const json = JSON.stringify(tree, null, 2);
+    await chrome.downloads.download({
+      url: "data:application/json;charset=utf-8," + encodeURIComponent(json),
+      filename: "chrome-bookmarks.json"
+    });
+  } catch (error) {
+    $("#bookmarksExportError").text("Could not export bookmarks or start the download. Please try again.");
+  }
+}
 
 
 async function showManageActionSets() {
