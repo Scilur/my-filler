@@ -157,6 +157,9 @@ function initializeTree(nodes) {
       preset: "bootstrap3",
       map: {
         _addClass: "bi",
+        checkbox: "bi-square",
+        checkboxSelected: "bi-check-square-fill",
+        checkboxUnknown: "bi-dash-square-fill",
         expanderClosed: "bi-chevron-right",
         expanderLazy: "bi-chevron-right",
         expanderOpen: "bi-chevron-down",

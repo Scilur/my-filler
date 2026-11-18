@@ -105,6 +105,9 @@ test("Fancytree starts with exactly two visible levels and preserves Chrome orde
   assert.equal(options.autoScroll, true);
   assert.equal(options.checkbox, true);
   assert.equal(options.selectMode, 3);
+  assert.equal(options.glyph.map.checkbox, "bi-square");
+  assert.equal(options.glyph.map.checkboxSelected, "bi-check-square-fill");
+  assert.equal(options.glyph.map.checkboxUnknown, "bi-dash-square-fill");
   assert.deepEqual(nodeKeys(options.source), ["bar", "root-link", "other"]);
   assert.equal(options.source[0].expanded, true);
   assert.deepEqual(nodeKeys(options.source[0].children), ["link", "nested"]);
@@ -369,6 +372,7 @@ test("tree page loads local Fancytree assets and applies larger rows and connect
   assert.match(html, /libs\/fancytree-2\.38\.5\/jquery\.fancytree-all-deps\.min\.js/);
   assert.match(html, /libs\/fancytree-2\.38\.5\/modules\/jquery\.fancytree\.glyph\.js/);
   assert.match(html, /libs\/fancytree-2\.38\.5\/skin-bootstrap-n\/ui\.fancytree\.min\.css/);
+  assert.match(html, /bootstrap-icons-1\.11\.3\.min\.css/);
   assert.match(html, /id="btnImportSelected"[^>]*>Import Selected<\/button>\s*<\/div>\s*<div id="bookmarks-status"/);
   assert.ok(html.indexOf("jquery-3.7.1/jquery.min.js") < html.indexOf("jquery.fancytree-all-deps.min.js"));
   assert.ok(html.indexOf("jquery.fancytree-all-deps.min.js") < html.indexOf("jquery.fancytree.glyph.js"));
