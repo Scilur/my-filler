@@ -6,12 +6,12 @@ const vm = require("node:vm");
 
 const appPath = path.join(__dirname, "..", "src", "MyFiller.App");
 
-async function createPopup(bookmarks, downloads) {
+async function createPopup(bookmarks, downloads, tabs = {}) {
   const handlers = {};
   const messages = {};
   let ready;
   const context = {
-    chrome: { bookmarks, downloads },
+    chrome: { bookmarks, downloads, tabs, runtime: { getURL: value => `chrome-extension://test/${value}` } },
     document: {},
     $(selector) {
       if (selector === context.document) {
@@ -30,7 +30,7 @@ async function createPopup(bookmarks, downloads) {
   return { handlers, messages };
 }
 
-test("Get Bookmarks downloads the complete API tree as UTF-8 JSON", async () => {
+test("Get All Bookmarks downloads the complete API tree as UTF-8 JSON", async () => {
   const tree = [
     { id: "0", title: "", children: [
       { id: "1", title: "Папка", dateAdded: 123, children: [
@@ -81,10 +81,19 @@ test("download failures show an error, and a later attempt clears it", async () 
   assert.equal(popup.messages["#bookmarksExportError"], "");
 });
 
-test("export control is immediately before Demo and permissions are declared", () => {
+test("Import Bookmarks opens the extension viewer in a new tab", async () => {
+  let options;
+  let prevented = false;
+  const popup = await createPopup({}, {}, { create(value) { options = value; } });
+  popup.handlers["#btnImportBookmarks:click"]({ preventDefault() { prevented = true; } });
+  assert.equal(prevented, true);
+  assert.equal(options.url, "chrome-extension://test/bookmarks.html");
+});
+
+test("bookmark controls precede Demo and permissions are declared", () => {
   const html = fs.readFileSync(path.join(appPath, "popup.html"), "utf8");
   const manifest = JSON.parse(fs.readFileSync(path.join(appPath, "manifest.json"), "utf8"));
-  assert.match(html, /id="btnGetBookmarks"[^>]*>Get Bookmarks<\/a>\s*<a[^>]*id="btnDemo"/);
+  assert.match(html, /id="btnImportBookmarks"[^>]*>Import Bookmarks<\/a>\s*<a[^>]*id="btnGetBookmarks"[^>]*>Get All Bookmarks<\/a>\s*<a[^>]*id="btnDemo"/);
   assert.match(html, /id="bookmarksExportError" role="alert"/);
   assert.ok(manifest.permissions.includes("bookmarks"));
   assert.ok(manifest.permissions.includes("downloads"));
