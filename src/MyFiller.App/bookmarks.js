@@ -74,9 +74,9 @@ function renderBookmarkUrl(event, data) {
 }
 
 function updateSelectionIntent(node, selected) {
-  const descendants = [];
+  const descendants = [node];
   node.visit(child => {
-    if (child !== node) descendants.push(child);
+    if (child.key !== node.key) descendants.push(child);
   });
 
   for (let index = descendants.length - 1; index >= 0; index--) {
@@ -89,7 +89,20 @@ function updateSelectionIntent(node, selected) {
 
   node.visit(child => {
     child._lastSelectIntent = selected;
+    if (!selected && child.partsel) {
+      child.partsel = false;
+      child.renderStatus();
+    }
   });
+  node._lastSelectIntent = selected;
+  if (!selected && node.partsel) {
+    node.partsel = false;
+    node.renderStatus();
+  }
+
+  if (!selected) {
+    node.fixSelection3FromEndNodes();
+  }
 }
 
 function updateAncestorSelectionIntent(node) {

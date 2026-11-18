@@ -168,6 +168,8 @@ test("deselection of a previously selected parent clears all loaded descendants"
     return {
       _lastSelectIntent: true,
       isSelected: () => selected,
+      partsel: false,
+      renderStatus() {},
       setSelected(value, options) {
         selected = value;
         selectionChanges.push([id, value, options.noEvents]);
@@ -184,11 +186,17 @@ test("deselection of a previously selected parent clears all loaded descendants"
     isSelected: () => false,
     parent: { isRootNode: () => true }
   };
+  let selectionRecalculated = false;
   const folderNode = {
+    key: "work",
     _lastSelectIntent: true,
     isSelected: () => folderSelected,
     setSelected(value) { folderSelected = value; },
+    partsel: false,
+    renderStatus() {},
+    fixSelection3FromEndNodes() { selectionRecalculated = true; },
     parent: ancestor,
+    children: [loadedChild, lazyChild],
     visit(callback) {
       callback(this);
       callback(loadedChild);
@@ -206,6 +214,7 @@ test("deselection of a previously selected parent clears all loaded descendants"
     ["lazy", false, true],
     ["loaded", false, true]
   ]);
+  assert.equal(selectionRecalculated, true);
   assert.equal(ancestor._lastSelectIntent, true);
 
   folderSelected = true;
@@ -235,6 +244,9 @@ test("deselection of a previously selected parent clears all loaded descendants"
   }));
   const loadedLazyFolder = {
     ...lazyData.node,
+    partsel: false,
+    renderStatus() {},
+    fixSelection3FromEndNodes() {},
     visit(callback) {
       callback(this);
       loadedLazyChildren.forEach(callback);
@@ -244,6 +256,46 @@ test("deselection of a previously selected parent clears all loaded descendants"
     node: loadedLazyFolder
   });
   assert.equal(loadedLazyChildren[0]._lastSelectIntent, false);
+});
+
+test("unchecking an unopened lazy folder clears its partial checkbox state", async () => {
+  const viewer = createViewer(async id => {
+    if (id === "0") return [folder("top", "Top")];
+    if (id === "top") return [folder("work", "WORK")];
+    return [bookmark("leaf", "Leaf", "https://leaf.test")];
+  }, "0");
+  await viewer.ready();
+  const options = viewer.getTreeOptions();
+  let rendered = 0;
+  let recalculated = 0;
+  const workNode = {
+    key: "work",
+    lazy: true,
+    children: undefined,
+    selected: false,
+    partsel: true,
+    _lastSelectIntent: true,
+    isSelected() { return this.selected; },
+    renderStatus() { rendered++; },
+    fixSelection3FromEndNodes() { recalculated++; },
+    visit(callback) {
+      if (this.children) callback(this);
+    }
+  };
+
+  options.select({}, { node: workNode });
+
+  assert.equal(workNode.selected, false);
+  assert.equal(workNode.partsel, false);
+  assert.equal(workNode._lastSelectIntent, false);
+  assert.equal(rendered, 1);
+  assert.equal(recalculated, 1);
+
+  const lazyData = { node: workNode };
+  options.lazyLoad({}, lazyData);
+  const children = await lazyData.result;
+  assert.deepEqual(nodeKeys(children), ["leaf"]);
+  assert.equal(children[0].selected, false);
 });
 
 test("Import Selected downloads selected branches with unloaded descendants as full-tree JSON", async () => {
