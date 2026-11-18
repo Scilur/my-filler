@@ -125,10 +125,15 @@ test("Fancytree starts with exactly two visible levels and preserves Chrome orde
   assert.deepEqual(nodeKeys(children), ["deeper"]);
   assert.equal(children[0].lazy, true);
   assert.equal(children[0].selected, true);
+  const partiallySelectedData = {
+    node: { key: "nested", isSelected: () => false, _lastSelectIntent: true }
+  };
+  options.lazyLoad({}, partiallySelectedData);
+  assert.equal((await partiallySelectedData.result)[0].selected, true);
   const deepData = { node: { key: "deeper", isSelected: () => true } };
   options.lazyLoad({}, deepData);
   assert.deepEqual(nodeKeys(await deepData.result), []);
-  assert.deepEqual(calls, ["root", "bar", "other", "nested", "deeper"]);
+  assert.deepEqual(calls, ["root", "bar", "other", "nested", "nested", "deeper"]);
 
   const classes = [];
   let active = false;
@@ -148,6 +153,46 @@ test("Fancytree starts with exactly two visible levels and preserves Chrome orde
   };
   options.renderNode({}, { node: { data: { url: "<img src=x>" }, span: renderedSpan } });
   assert.equal(renderedSpan.children[0].textContent, "<img src=x>");
+});
+
+test("deselection intent reaches loaded and lazy descendants of a partial folder", async () => {
+  const viewer = createViewer(async id => {
+    if (id === "0") return [folder("bar", "Bar")];
+    return [folder("deeper", "Deeper")];
+  }, "0");
+  await viewer.ready();
+  const options = viewer.getTreeOptions();
+  const loadedChild = { _lastSelectIntent: true };
+  const lazyChild = { _lastSelectIntent: true };
+  const folderNode = {
+    _lastSelectIntent: true,
+    isSelected: () => false,
+    visit(callback) {
+      callback(this);
+      callback(loadedChild);
+      callback(lazyChild);
+    }
+  };
+
+  options.select({}, { node: folderNode });
+  assert.equal(folderNode._lastSelectIntent, false);
+  assert.equal(loadedChild._lastSelectIntent, false);
+  assert.equal(lazyChild._lastSelectIntent, false);
+
+  const lazyData = {
+    node: { key: "nested", isSelected: () => false, _lastSelectIntent: false }
+  };
+  options.lazyLoad({}, lazyData);
+  const children = await lazyData.result;
+  assert.equal(children[0].selected, false);
+  options.loadChildren({}, {
+    node: {
+      ...lazyData.node,
+      isSelected: () => false,
+      visit(callback) { children.forEach(callback); }
+    }
+  });
+  assert.equal(children[0]._lastSelectIntent, false);
 });
 
 test("Import Selected downloads selected branches with unloaded descendants as full-tree JSON", async () => {
@@ -395,7 +440,8 @@ test("tree page loads local Fancytree assets and applies larger rows and connect
   assert.match(css, /fancytree-treefocus[\s\S]*background-color:\s*#bee3be/);
   assert.match(css, /fancytree-treefocus[\s\S]*background-color:\s*#b3d1ea/);
   assert.match(css, /fancytree-title[\s\S]*color:\s*#444/);
-  assert.match(script, /const inheritSelection = data\.node\.isSelected\(\)/);
+  assert.match(script, /const inheritSelection = data\.node\.isSelected\(\) \|\| data\.node\._lastSelectIntent === true/);
+  assert.match(script, /function updateSelectionIntent/);
   assert.match(css, /fancytree-icon\.bi-folder-fill[\s\S]*color:\s*#d99a00/);
   assert.match(css, /fancytree-icon\.bi-bookmark-fill[\s\S]*color:\s*#2878b8/);
   assert.match(fancytreeCss, /fancytree-connectors/);

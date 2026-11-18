@@ -73,6 +73,12 @@ function renderBookmarkUrl(event, data) {
   urlElement.textContent = url;
 }
 
+function updateSelectionIntent(node, selected) {
+  node.visit(child => {
+    child._lastSelectIntent = selected;
+  });
+}
+
 function cloneBookmarkSubtree(node) {
   const copy = { ...node };
   if (Array.isArray(node.children)) {
@@ -180,11 +186,20 @@ function initializeTree(nodes) {
     nodata: false,
     source: nodes,
     lazyLoad(event, data) {
-      const inheritSelection = data.node.isSelected();
+      const inheritSelection = data.node.isSelected() || data.node._lastSelectIntent === true;
       data.result = chrome.bookmarks.getChildren(data.node.key).then(children => children.map(bookmark => ({
         ...toTreeNode(bookmark),
         selected: inheritSelection
       })));
+    },
+    loadChildren(event, data) {
+      updateSelectionIntent(
+        data.node,
+        data.node.isSelected() || data.node._lastSelectIntent === true
+      );
+    },
+    select(event, data) {
+      updateSelectionIntent(data.node, data.node.isSelected());
     },
     loadError(event, data) {
       showStatus(`Could not load "${data.node.title}".`, "alert", () => {
