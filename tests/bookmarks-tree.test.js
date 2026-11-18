@@ -12,6 +12,7 @@ class Element {
     this.listeners = {};
     this.textContent = "";
     this.className = "";
+    this.disabled = false;
   }
   appendChild(child) { this.children.push(child); }
   replaceChildren(...children) { this.children = children; }
@@ -22,33 +23,61 @@ class Element {
   click() { return this.listeners.click(); }
 }
 
-function createViewer(getChildren, rootId) {
+function createViewer(getChildren, rootId, viewerOptions = {}) {
   const treeElement = new Element("div");
   const statusElement = new Element("div");
   const titleElement = new Element("h1");
+  const importButton = new Element("button");
   const document = {
     createElement: tag => new Element(tag),
     getElementById(id) {
       return {
         bookmarks: treeElement,
         "bookmarks-status": statusElement,
-        "page-title": titleElement
+        "page-title": titleElement,
+        "btnImportSelected": importButton
       }[id];
     }
   };
-  const bookmarks = { getChildren };
+  const bookmarks = { getChildren, getTree: viewerOptions.getTree };
   if (rootId) bookmarks.ROOT_NODE_ID = rootId;
   let ready;
   let treeOptions;
+  const visitedNodes = Array.from(viewerOptions.selectedIds || [], key => ({
+    key,
+    isSelected: () => true
+  }));
+  const tree = {
+    $container: { addClass() {} },
+    getFirstChild() { return { setActive() {} }; },
+    visit(callback) { visitedNodes.forEach(callback); }
+  };
+  let download;
+  const chrome = {
+    bookmarks,
+    downloads: {
+      async download(options) {
+        if (viewerOptions.download) return viewerOptions.download(options);
+        download = options;
+      }
+    }
+  };
   const $ = element => element === document
     ? { ready(callback) { ready = callback; } }
-    : { fancytree(options) { treeOptions = options; } };
+    : {
+      fancytree(options) {
+        treeOptions = options;
+        options.init({}, { tree });
+      }
+    };
   const source = fs.readFileSync(path.join(__dirname, "..", "src", "MyFiller.App", "bookmarks.js"), "utf8");
-  vm.runInNewContext(source, { document, chrome: { bookmarks }, $ });
+  vm.runInNewContext(source, { document, chrome, $ });
   return {
     treeElement,
     statusElement,
     titleElement,
+    importButton,
+    getDownload: () => download,
     getTreeOptions: () => treeOptions,
     ready: () => ready()
   };
@@ -74,6 +103,8 @@ test("Fancytree starts with exactly two visible levels and preserves Chrome orde
   assert.deepEqual(Array.from(options.extensions), ["glyph"]);
   assert.equal(options.escapeTitles, true);
   assert.equal(options.autoScroll, true);
+  assert.equal(options.checkbox, true);
+  assert.equal(options.selectMode, 3);
   assert.deepEqual(nodeKeys(options.source), ["bar", "root-link", "other"]);
   assert.equal(options.source[0].expanded, true);
   assert.deepEqual(nodeKeys(options.source[0].children), ["link", "nested"]);
@@ -108,6 +139,166 @@ test("Fancytree starts with exactly two visible levels and preserves Chrome orde
   };
   options.renderNode({}, { node: { data: { url: "<img src=x>" }, span: renderedSpan } });
   assert.equal(renderedSpan.children[0].textContent, "<img src=x>");
+});
+
+test("Import Selected downloads selected branches with unloaded descendants as full-tree JSON", async () => {
+  const calls = [];
+  const fullTree = [{
+    id: "0",
+    title: "",
+    customRoot: "preserved",
+    children: [
+      {
+        id: "bar",
+        title: "Bar",
+        dateAdded: 1,
+        children: [
+          { id: "bookmark", title: "Bookmark", url: "https://bookmark.test", custom: true },
+          {
+            id: "nested",
+            title: "Nested",
+            children: [
+              { id: "deep-bookmark", title: "Deep", url: "https://deep.test", index: 0 },
+              { id: "empty", title: "Empty", children: [] }
+            ]
+          }
+        ]
+      },
+      { id: "other", title: "Other", children: [{ id: "other-link", title: "Ignore", url: "https://other.test" }] },
+      { id: "root-link", title: "Root", url: "https://root.test" }
+    ]
+  }];
+  let getTreeCalls = 0;
+  let downloadOptions;
+  const viewer = createViewer(async id => {
+    calls.push(id);
+    if (id === "0") return [folder("bar", "Bar"), folder("other", "Other"), bookmark("root-link", "Root", "https://root.test")];
+    if (id === "bar") return [bookmark("bookmark", "Bookmark", "https://bookmark.test"), folder("nested", "Nested")];
+    if (id === "other") return [];
+    throw new Error(`Unexpected getChildren call: ${id}`);
+  }, undefined, {
+    selectedIds: ["bar"],
+    async getTree() {
+      getTreeCalls += 1;
+      return fullTree;
+    },
+    async download(options) { downloadOptions = options; }
+  });
+  await viewer.ready();
+
+  assert.deepEqual(calls, ["0", "bar", "other"]);
+  assert.equal(getTreeCalls, 0);
+  assert.equal(viewer.importButton.disabled, false);
+  await viewer.importButton.click();
+
+  assert.equal(getTreeCalls, 1);
+  assert.deepEqual(calls, ["0", "bar", "other"]);
+  assert.equal(downloadOptions.filename, "chrome-bookmarks.json");
+  assert.match(downloadOptions.url, /^data:application\/json;charset=utf-8,/);
+  const exported = JSON.parse(decodeURIComponent(downloadOptions.url.split(",")[1]));
+  assert.deepEqual(exported, [{
+    id: "0",
+    title: "",
+    customRoot: "preserved",
+    children: [fullTree[0].children[0]]
+  }]);
+  assert.equal(exported[0].children[0].children[1].children[0].url, "https://deep.test");
+  assert.deepEqual(viewer.statusElement.children, []);
+});
+
+test("Import Selected filters to a checked nested folder, including its whole subtree", async () => {
+  const fullTree = [{
+    id: "0",
+    children: [{
+      id: "bar",
+      title: "Bar",
+      children: [
+        { id: "sibling", title: "Sibling", url: "https://sibling.test" },
+        { id: "nested", title: "Nested", children: [{ id: "unloaded", title: "Unloaded", url: "https://unloaded.test" }] }
+      ]
+    }]
+  }];
+  let options;
+  const viewer = createViewer(async id => id === "0"
+    ? [folder("bar", "Bar")]
+    : [bookmark("sibling", "Sibling", "https://sibling.test"), folder("nested", "Nested")],
+  undefined, {
+    selectedIds: ["nested"],
+    async getTree() { return fullTree; },
+    async download(value) { options = value; }
+  });
+  await viewer.ready();
+  await viewer.importButton.click();
+
+  assert.deepEqual(JSON.parse(decodeURIComponent(options.url.split(",")[1])), [{
+    id: "0",
+    children: [{
+      id: "bar",
+      title: "Bar",
+      children: [fullTree[0].children[0].children[1]]
+    }]
+  }]);
+});
+
+test("Import Selected reports an empty selection and does not request the full tree", async () => {
+  let getTreeCalls = 0;
+  const viewer = createViewer(async id => id === "0" ? [folder("bar", "Bar")] : [], undefined, {
+    async getTree() { getTreeCalls += 1; return []; }
+  });
+  await viewer.ready();
+  await viewer.importButton.click();
+  assert.equal(getTreeCalls, 0);
+  assert.equal(viewer.statusElement.attributes.role, "status");
+  assert.equal(viewer.statusElement.children[0].textContent, "Select at least one bookmark or folder.");
+});
+
+test("Import Selected prevents concurrent downloads and reports API failures", async () => {
+  let rejectTree;
+  let getTreeCalls = 0;
+  const viewer = createViewer(async id => id === "0" ? [folder("bar", "Bar")] : [], undefined, {
+    selectedIds: ["bar"],
+    getTree() {
+      getTreeCalls += 1;
+      return new Promise((resolve, reject) => { rejectTree = reject; });
+    }
+  });
+  await viewer.ready();
+  const first = viewer.importButton.click();
+  const second = viewer.importButton.click();
+  assert.equal(getTreeCalls, 1);
+  assert.equal(viewer.importButton.disabled, true);
+  assert.equal(viewer.importButton.attributes["aria-busy"], "true");
+  rejectTree(new Error("private browser data"));
+  await Promise.all([first, second]);
+  assert.equal(viewer.importButton.disabled, false);
+  assert.equal(viewer.importButton.attributes["aria-busy"], undefined);
+  assert.equal(viewer.statusElement.attributes.role, "alert");
+  assert.match(viewer.statusElement.children[0].textContent, /Could not import selected bookmarks/);
+  assert.doesNotMatch(viewer.statusElement.children[0].textContent, /private browser data/);
+  assert.equal(viewer.statusElement.children[1].textContent, "Retry");
+});
+
+test("Import Selected retries failed bookmark reads without claiming a download succeeded", async () => {
+  let getTreeCalls = 0;
+  let downloadCalls = 0;
+  const viewer = createViewer(async id => id === "0" ? [folder("bar", "Bar")] : [], undefined, {
+    selectedIds: ["bar"],
+    async getTree() {
+      getTreeCalls += 1;
+      if (getTreeCalls === 1) throw new Error("temporary API failure");
+      return [{ id: "0", children: [{ id: "bar", children: [] }] }];
+    },
+    async download() { downloadCalls += 1; }
+  });
+  await viewer.ready();
+  await viewer.importButton.click();
+  assert.equal(viewer.statusElement.attributes.role, "alert");
+  assert.equal(downloadCalls, 0);
+
+  await viewer.statusElement.children[1].click();
+  assert.equal(getTreeCalls, 2);
+  assert.equal(downloadCalls, 1);
+  assert.equal(viewer.statusElement.children.length, 0);
 });
 
 test("root errors are announced and can be retried without false success", async () => {
@@ -178,6 +369,7 @@ test("tree page loads local Fancytree assets and applies larger rows and connect
   assert.match(html, /libs\/fancytree-2\.38\.5\/jquery\.fancytree-all-deps\.min\.js/);
   assert.match(html, /libs\/fancytree-2\.38\.5\/modules\/jquery\.fancytree\.glyph\.js/);
   assert.match(html, /libs\/fancytree-2\.38\.5\/skin-bootstrap-n\/ui\.fancytree\.min\.css/);
+  assert.match(html, /id="btnImportSelected"[^>]*>Import Selected<\/button>\s*<\/div>\s*<div id="bookmarks-status"/);
   assert.ok(html.indexOf("jquery-3.7.1/jquery.min.js") < html.indexOf("jquery.fancytree-all-deps.min.js"));
   assert.ok(html.indexOf("jquery.fancytree-all-deps.min.js") < html.indexOf("jquery.fancytree.glyph.js"));
   assert.ok(html.indexOf("jquery.fancytree.glyph.js") < html.indexOf("bookmarks.js"));

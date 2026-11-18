@@ -2,7 +2,10 @@
 
 const bookmarksContainer = document.getElementById("bookmarks");
 const bookmarksStatus = document.getElementById("bookmarks-status");
+const importSelectedButton = document.getElementById("btnImportSelected");
 let rootLoading = false;
+let importInProgress = false;
+let bookmarkTree = null;
 
 function showStatus(message, role, retry) {
   bookmarksStatus.replaceChildren();
@@ -70,9 +73,86 @@ function renderBookmarkUrl(event, data) {
   urlElement.textContent = url;
 }
 
+function cloneBookmarkSubtree(node) {
+  const copy = { ...node };
+  if (Array.isArray(node.children)) {
+    copy.children = node.children.map(cloneBookmarkSubtree);
+  }
+  return copy;
+}
+
+function filterSelectedBookmarks(nodes, selectedIds) {
+  const filtered = [];
+  for (const node of nodes) {
+    if (selectedIds.has(node.id)) {
+      filtered.push(cloneBookmarkSubtree(node));
+      continue;
+    }
+
+    if (Array.isArray(node.children)) {
+      const children = filterSelectedBookmarks(node.children, selectedIds);
+      if (children.length) {
+        filtered.push({ ...node, children });
+      }
+    }
+  }
+  return filtered;
+}
+
+function getSelectedNodeIds(tree) {
+  const selectedIds = new Set();
+  tree.visit(node => {
+    if (node.isSelected()) {
+      selectedIds.add(node.key);
+    }
+  });
+  return selectedIds;
+}
+
+async function importSelectedBookmarks() {
+  if (importInProgress) return;
+
+  const selectedIds = getSelectedNodeIds(bookmarkTree);
+  if (!selectedIds.size) {
+    showStatus("Select at least one bookmark or folder.", "status");
+    return;
+  }
+
+  importInProgress = true;
+  importSelectedButton.disabled = true;
+  importSelectedButton.setAttribute("aria-busy", "true");
+  showStatus("Preparing selected bookmarks...", "status");
+  try {
+    const tree = await chrome.bookmarks.getTree();
+    const selectedTree = filterSelectedBookmarks(tree, selectedIds);
+    if (!selectedTree.length) {
+      showStatus("No selected bookmarks were found.", "status");
+      return;
+    }
+
+    const json = JSON.stringify(selectedTree, null, 2);
+    await chrome.downloads.download({
+      url: "data:application/json;charset=utf-8," + encodeURIComponent(json),
+      filename: "chrome-bookmarks.json"
+    });
+    clearStatus();
+  } catch (error) {
+    showStatus("Could not import selected bookmarks or start the download. Please try again.", "alert", () => {
+      clearStatus();
+      return importSelectedBookmarks();
+    });
+  } finally {
+    importInProgress = false;
+    importSelectedButton.disabled = false;
+    importSelectedButton.removeAttribute("aria-busy");
+  }
+}
+
 function initializeTree(nodes) {
   $(bookmarksContainer).fancytree({
     extensions: ["glyph"],
+    checkbox: true,
+    selectMode: 3,
     glyph: {
       preset: "bootstrap3",
       map: {
@@ -108,12 +188,16 @@ function initializeTree(nodes) {
     },
     renderNode: renderBookmarkUrl,
     init(event, data) {
+      bookmarkTree = data.tree;
+      importSelectedButton.disabled = false;
       data.tree.$container.addClass("fancytree-connectors");
       const firstNode = data.tree.getFirstChild();
       if (firstNode) firstNode.setActive();
     }
   });
 }
+
+importSelectedButton.addEventListener("click", importSelectedBookmarks);
 
 async function loadBookmarks() {
   if (rootLoading) return;

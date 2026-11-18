@@ -16,3 +16,7 @@ a new tab. The first-level folders start expanded; deeper folders load only
 when opened. This viewer does not import, change, or send bookmarks anywhere.
 The viewer uses locally bundled Fancytree 2.38.5 (including jQuery UI 1.14.1)
 and jQuery 3.7.1 assets, with their licenses included alongside the libraries.
+Select one or more bookmarks or folders and use **Import Selected** to download
+the selected branches as the same UTF-8 JSON format. The full bookmark tree is
+read only when this button is used, so descendants in collapsed folders are
+included without being loaded into the viewer.
