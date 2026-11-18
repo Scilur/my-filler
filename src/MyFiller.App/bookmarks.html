@@ -5,7 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Bookmarks</title>
   <link rel="stylesheet" href="libs/bootstrap-5.3.8/css/bootstrap.min.css">
+  <link rel="stylesheet" href="libs/bootstrap-5.3.8/css/bootstrap-icons-1.11.3.min.css">
+  <link rel="stylesheet" href="libs/fancytree-2.38.5/skin-bootstrap-n/ui.fancytree.min.css">
   <link rel="stylesheet" href="bookmarks.css">
+  <script src="libs/jquery-3.7.1/jquery.min.js"></script>
+  <script src="libs/fancytree-2.38.5/jquery.fancytree-all-deps.min.js"></script>
+  <script src="libs/fancytree-2.38.5/modules/jquery.fancytree.glyph.js"></script>
   <script src="bookmarks.js" defer></script>
 </head>
 <body>
@@ -13,6 +18,7 @@
     <div class="card-body">
       <h1 id="page-title" tabindex="-1">Bookmarks</h1>
       <p>Browse bookmarks from this Chrome profile. Nothing is imported or changed.</p>
+      <div id="bookmarks-status"></div>
       <div id="bookmarks" aria-label="Bookmarks"></div>
     </div>
   </main>

@@ -11,130 +11,180 @@ class Element {
     this.attributes = {};
     this.listeners = {};
     this.textContent = "";
-    this.open = false;
+    this.className = "";
   }
   appendChild(child) { this.children.push(child); }
-  append(...children) { this.children.push(...children); }
   replaceChildren(...children) { this.children = children; }
   setAttribute(name, value) { this.attributes[name] = value; }
+  removeAttribute(name) { delete this.attributes[name]; }
   addEventListener(name, callback) { this.listeners[name] = callback; }
   focus() { this.focused = true; }
-  toggle(open) { this.open = open; this.listeners.toggle(); }
-  click() { this.listeners.click(); }
+  click() { return this.listeners.click(); }
 }
 
-function setup(getChildren, rootId) {
-  const container = new Element("div");
-  const title = new Element("h1");
+function createViewer(getChildren, rootId) {
+  const treeElement = new Element("div");
+  const statusElement = new Element("div");
+  const titleElement = new Element("h1");
   const document = {
     createElement: tag => new Element(tag),
-    getElementById: id => id === "bookmarks" ? container : title
+    getElementById(id) {
+      return {
+        bookmarks: treeElement,
+        "bookmarks-status": statusElement,
+        "page-title": titleElement
+      }[id];
+    }
   };
   const bookmarks = { getChildren };
   if (rootId) bookmarks.ROOT_NODE_ID = rootId;
+  let ready;
+  let treeOptions;
+  const $ = element => element === document
+    ? { ready(callback) { ready = callback; } }
+    : { fancytree(options) { treeOptions = options; } };
   const source = fs.readFileSync(path.join(__dirname, "..", "src", "MyFiller.App", "bookmarks.js"), "utf8");
-  vm.runInNewContext(source, { document, chrome: { bookmarks } });
-  return { container, title };
+  vm.runInNewContext(source, { document, chrome: { bookmarks }, $ });
+  return {
+    treeElement,
+    statusElement,
+    titleElement,
+    getTreeOptions: () => treeOptions,
+    ready: () => ready()
+  };
 }
 
-const settle = () => new Promise(resolve => setImmediate(resolve));
 const folder = (id, title) => ({ id, title });
 const bookmark = (id, title, url) => ({ id, title, url });
-const detailsAt = (list, index) => list.children[index].children[0];
-const contents = details => details.children[1];
+const nodeKeys = nodes => Array.from(nodes, node => node.key);
 
-test("loads only two visible levels, then only the opened folder, retaining order and node types", async () => {
+test("Fancytree starts with exactly two visible levels and preserves Chrome order", async () => {
   const calls = [];
   const data = {
-    "0": [folder("a", "Bar"), bookmark("root-link", "Root", "https://root.test"), folder("b", "Other")],
-    a: [bookmark("link", "<b>Title</b>", "javascript:alert(1)"), folder("nested", "Nested"), folder("empty", "Empty")],
-    b: [],
-    nested: [folder("deeper", "Deeper"), bookmark("child", "Child", "https://child.test")],
-    empty: []
+    root: [folder("bar", "Bar"), bookmark("root-link", "Root", "https://root.test"), folder("other", "Other")],
+    bar: [bookmark("link", "<b>Title</b>", "javascript:alert(1)"), folder("nested", "Nested")],
+    other: [],
+    nested: [folder("deeper", "Deeper")]
   };
-  const { container } = setup(async id => { calls.push(id); return data[id]; });
-  await settle();
-  assert.deepEqual(calls, ["0", "a", "b"]);
-  const root = container.children[0];
-  const bar = detailsAt(root, 0);
-  assert.equal(bar.tagName, "details");
-  assert.equal(bar.open, true);
-  assert.equal(root.children[1].children[0].textContent, "Root");
-  const other = detailsAt(root, 2);
-  assert.equal(other.open, true);
-  assert.equal(contents(other).children[0].textContent, "Empty folder.");
-  const list = contents(bar).children[0];
-  assert.equal(list.children[0].children[0].textContent, "<b>Title</b>");
-  assert.equal(list.children[0].children[1].textContent, "javascript:alert(1)");
-  const nested = detailsAt(list, 1);
-  const empty = detailsAt(list, 2);
-  assert.equal(nested.open, false);
-  assert.equal(empty.open, false);
-  nested.toggle(true);
-  await settle();
-  assert.deepEqual(calls, ["0", "a", "b", "nested"]);
-  assert.equal(detailsAt(contents(nested).children[0], 0).open, false);
-  nested.toggle(false);
-  nested.toggle(true);
-  await settle();
-  assert.deepEqual(calls, ["0", "a", "b", "nested"]);
-  empty.toggle(true);
-  await settle();
-  assert.deepEqual(calls, ["0", "a", "b", "nested", "empty"]);
-  assert.equal(contents(empty).children[0].textContent, "Empty folder.");
-  empty.toggle(false);
-  empty.toggle(true);
-  assert.equal(calls.length, 5);
-});
+  const viewer = createViewer(async id => { calls.push(id); return data[id]; }, "root");
+  await viewer.ready();
 
-test("deduplicates in-flight requests across rapid toggles", async () => {
-  const calls = [];
-  let resolveNested;
-  const { container } = setup(id => {
-    calls.push(id);
-    if (id === "0") return Promise.resolve([folder("a", "Bar")]);
-    if (id === "a") return Promise.resolve([folder("nested", "Nested")]);
-    return new Promise(resolve => { resolveNested = resolve; });
+  assert.deepEqual(calls, ["root", "bar", "other"]);
+  const options = viewer.getTreeOptions();
+  assert.deepEqual(Array.from(options.extensions), ["glyph"]);
+  assert.equal(options.escapeTitles, true);
+  assert.equal(options.autoScroll, true);
+  assert.deepEqual(nodeKeys(options.source), ["bar", "root-link", "other"]);
+  assert.equal(options.source[0].expanded, true);
+  assert.deepEqual(nodeKeys(options.source[0].children), ["link", "nested"]);
+  assert.equal(options.source[0].children[1].lazy, true);
+  assert.equal(Object.hasOwn(options.source[0].children[1], "children"), false);
+  assert.equal(options.source[2].expanded, true);
+  assert.deepEqual(Array.from(options.source[2].children), []);
+  assert.equal(viewer.statusElement.children.length, 0);
+
+  const lazyData = { node: { key: "nested" } };
+  options.lazyLoad({}, lazyData);
+  const children = await lazyData.result;
+  assert.deepEqual(calls, ["root", "bar", "other", "nested"]);
+  assert.deepEqual(nodeKeys(children), ["deeper"]);
+  assert.equal(children[0].lazy, true);
+
+  const classes = [];
+  let active = false;
+  options.init({}, {
+    tree: {
+      $container: { addClass(value) { classes.push(value); } },
+      getFirstChild() { return { setActive() { active = true; } }; }
+    }
   });
-  await settle();
-  const nested = detailsAt(contents(detailsAt(container.children[0], 0)).children[0], 0);
-  nested.toggle(true);
-  nested.toggle(false);
-  nested.toggle(true);
-  assert.deepEqual(calls, ["0", "a", "nested"]);
-  resolveNested([bookmark("link", "One", "https://example.test")]);
-  await settle();
-  assert.equal(contents(nested).children[0].children.length, 1);
+  assert.deepEqual(classes, ["fancytree-connectors"]);
+  assert.equal(active, true);
+
+  const renderedSpan = {
+    children: [],
+    querySelector: () => null,
+    appendChild(child) { this.children.push(child); }
+  };
+  options.renderNode({}, { node: { data: { url: "<img src=x>" }, span: renderedSpan } });
+  assert.equal(renderedSpan.children[0].textContent, "<img src=x>");
 });
 
-test("root and folder errors remain visible and retry without loading other descendants", async () => {
+test("root errors are announced and can be retried without false success", async () => {
+  let calls = 0;
+  const viewer = createViewer(async () => {
+    calls += 1;
+    if (calls === 1) throw new Error("private API detail");
+    return [];
+  });
+  await viewer.ready();
+  assert.equal(viewer.statusElement.attributes.role, "alert");
+  assert.equal(viewer.statusElement.children[0].textContent, "Could not load bookmarks.");
+  assert.equal(viewer.statusElement.children[1].textContent, "Retry");
+  await viewer.statusElement.children[1].click();
+  assert.equal(calls, 2);
+  assert.equal(viewer.statusElement.attributes.role, "status");
+  assert.equal(viewer.statusElement.children[0].textContent, "No bookmarks.");
+});
+
+test("lazy folder errors reject and the retry action reloads only that folder", async () => {
   const calls = [];
-  let rootFails = true;
-  let folderFails = true;
-  const { container, title } = setup(async id => {
+  let fail = true;
+  const viewer = createViewer(async id => {
     calls.push(id);
-    if (id === "root" && rootFails) throw new Error("private data");
-    if (id === "root") return [folder("a", "Bar")];
-    if (folderFails) throw new Error("private data");
-    return [folder("nested", "Nested")];
-  }, "root");
-  await settle();
-  assert.equal(container.children[0].attributes.role, "alert");
-  assert.equal(container.children[0].textContent, "Could not load bookmarks.");
-  rootFails = false;
-  container.children[1].click();
-  assert.equal(title.focused, true);
-  await settle();
-  const bar = detailsAt(container.children[0], 0);
-  assert.equal(contents(bar).children[0].attributes.role, "alert");
-  assert.equal(contents(bar).children[0].textContent, "Could not load this folder.");
-  bar.toggle(true);
-  await settle();
-  assert.deepEqual(calls, ["root", "root", "a"]);
-  folderFails = false;
-  contents(bar).children[1].click();
-  assert.equal(bar.children[0].focused, true);
-  await settle();
-  assert.deepEqual(calls, ["root", "root", "a", "a"]);
-  assert.equal(detailsAt(contents(bar).children[0], 0).open, false);
+    if (id === "0") return [folder("bar", "Bar")];
+    if (id === "bar") return [folder("nested", "Nested")];
+    if (fail) throw new Error("private API detail");
+    return [bookmark("child", "Child", "https://child.test")];
+  });
+  await viewer.ready();
+  const options = viewer.getTreeOptions();
+  const lazyData = { node: { key: "nested" } };
+  options.lazyLoad({}, lazyData);
+  await assert.rejects(lazyData.result, /private API detail/);
+  assert.deepEqual(calls, ["0", "bar", "nested"]);
+
+  let focused = false;
+  let reloads = 0;
+  const node = {
+    title: "Nested",
+    setFocus() { focused = true; },
+    load(forceReload) {
+      assert.equal(forceReload, true);
+      reloads += 1;
+    }
+  };
+  options.loadError({}, { node });
+  assert.equal(viewer.statusElement.attributes.role, "alert");
+  assert.equal(viewer.statusElement.children[0].textContent, 'Could not load "Nested".');
+  await viewer.statusElement.children[1].click();
+  assert.equal(focused, true);
+  assert.equal(reloads, 1);
+  fail = false;
+  const retryData = { node: { key: "nested" } };
+  options.lazyLoad({}, retryData);
+  const children = await retryData.result;
+  assert.deepEqual(calls, ["0", "bar", "nested", "nested"]);
+  assert.deepEqual(nodeKeys(children), ["child"]);
+});
+
+test("tree page loads local Fancytree assets and applies larger rows and connector styles", () => {
+  const appPath = path.join(__dirname, "..", "src", "MyFiller.App");
+  const html = fs.readFileSync(path.join(appPath, "bookmarks.html"), "utf8");
+  const css = fs.readFileSync(path.join(appPath, "bookmarks.css"), "utf8");
+  const script = fs.readFileSync(path.join(appPath, "bookmarks.js"), "utf8");
+  const fancytreeCss = fs.readFileSync(path.join(appPath, "libs", "fancytree-2.38.5", "skin-bootstrap-n", "ui.fancytree.min.css"), "utf8");
+  assert.match(html, /libs\/jquery-3\.7\.1\/jquery\.min\.js/);
+  assert.match(html, /libs\/fancytree-2\.38\.5\/jquery\.fancytree-all-deps\.min\.js/);
+  assert.match(html, /libs\/fancytree-2\.38\.5\/modules\/jquery\.fancytree\.glyph\.js/);
+  assert.match(html, /libs\/fancytree-2\.38\.5\/skin-bootstrap-n\/ui\.fancytree\.min\.css/);
+  assert.ok(html.indexOf("jquery-3.7.1/jquery.min.js") < html.indexOf("jquery.fancytree-all-deps.min.js"));
+  assert.ok(html.indexOf("jquery.fancytree-all-deps.min.js") < html.indexOf("jquery.fancytree.glyph.js"));
+  assert.ok(html.indexOf("jquery.fancytree.glyph.js") < html.indexOf("bookmarks.js"));
+  assert.doesNotMatch(script, /\.html\(/);
+  assert.match(css, /font-size:\s*21px/);
+  assert.match(css, /padding-top:\s*3px/);
+  assert.match(css, /padding-bottom:\s*3px/);
+  assert.match(fancytreeCss, /fancytree-connectors/);
+  assert.match(fancytreeCss, /vline\.gif/);
 });

@@ -14,3 +14,5 @@ The extension requires Chrome's `bookmarks` permission to read the tree and
 Select **Import Bookmarks** to browse the current Chrome profile's bookmarks in
 a new tab. The first-level folders start expanded; deeper folders load only
 when opened. This viewer does not import, change, or send bookmarks anywhere.
+The viewer uses locally bundled Fancytree 2.38.5 (including jQuery UI 1.14.1)
+and jQuery 3.7.1 assets, with their licenses included alongside the libraries.

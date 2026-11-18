@@ -18,45 +18,53 @@ h1 {
     font-size: 1.5rem;
 }
 
-ul {
-    list-style: none;
-    padding-left: 1.5rem;
+#bookmarks-status:not(:empty) {
+    margin-bottom: 12px;
 }
 
-#bookmarks > ul {
-    padding-left: 0;
+#bookmarks-status[role="alert"] {
+    color: #b02a37;
 }
 
-li {
-    margin: 0.4rem 0;
+#bookmarks-status .retry {
+    margin-left: 8px;
+}
+
+#bookmarks .fancytree-container {
+    font-size: 21px;
+    white-space: normal;
+    border: none;
+}
+
+#bookmarks .fancytree-container span.fancytree-node {
+    min-height: 1.8em;
+    height: auto;
+}
+
+#bookmarks .fancytree-container span.fancytree-title {
+    min-height: 1.8em;
+    padding-top: 3px;
+    padding-bottom: 3px;
+    white-space: normal;
     overflow-wrap: anywhere;
 }
 
-summary {
-    cursor: pointer;
-    width: fit-content;
+#bookmarks .fancytree-container span.fancytree-expander,
+#bookmarks .fancytree-container span.fancytree-icon {
+    height: 1.8em;
+    vertical-align: top;
 }
 
-summary:focus-visible, button:focus-visible {
+#bookmarks .fancytree-container span.fancytree-node:focus-visible,
+#bookmarks .fancytree-container span.fancytree-title:focus-visible,
+button:focus-visible {
     outline: 2px solid #0d6efd;
     outline-offset: 2px;
 }
 
 .bookmark-url {
-    display: block;
+    display: inline;
     color: #555;
-    font-size: 0.875rem;
-    padding-left: 1.25rem;
-}
-
-.bookmark-name::before {
-    content: "\1f516  ";
-}
-
-.load-error {
-    color: #b02a37;
-}
-
-.retry {
-    margin-left: 0.5rem;
+    font-size: 0.75em;
+    margin-left: 0.75em;
 }
