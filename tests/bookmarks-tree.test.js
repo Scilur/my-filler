@@ -93,7 +93,8 @@ test("Fancytree starts with exactly two visible levels and preserves Chrome orde
     root: [folder("bar", "Bar"), bookmark("root-link", "Root", "https://root.test"), folder("other", "Other")],
     bar: [bookmark("link", "<b>Title</b>", "javascript:alert(1)"), folder("nested", "Nested")],
     other: [],
-    nested: [folder("deeper", "Deeper")]
+    nested: [folder("deeper", "Deeper")],
+    deeper: []
   };
   const viewer = createViewer(async id => { calls.push(id); return data[id]; }, "root");
   await viewer.ready();
@@ -117,12 +118,17 @@ test("Fancytree starts with exactly two visible levels and preserves Chrome orde
   assert.deepEqual(Array.from(options.source[2].children), []);
   assert.equal(viewer.statusElement.children.length, 0);
 
-  const lazyData = { node: { key: "nested" } };
+  const lazyData = { node: { key: "nested", isSelected: () => true } };
   options.lazyLoad({}, lazyData);
   const children = await lazyData.result;
   assert.deepEqual(calls, ["root", "bar", "other", "nested"]);
   assert.deepEqual(nodeKeys(children), ["deeper"]);
   assert.equal(children[0].lazy, true);
+  assert.equal(children[0].selected, true);
+  const deepData = { node: { key: "deeper", isSelected: () => true } };
+  options.lazyLoad({}, deepData);
+  assert.deepEqual(nodeKeys(await deepData.result), []);
+  assert.deepEqual(calls, ["root", "bar", "other", "nested", "deeper"]);
 
   const classes = [];
   let active = false;
@@ -333,7 +339,7 @@ test("lazy folder errors reject and the retry action reloads only that folder", 
   });
   await viewer.ready();
   const options = viewer.getTreeOptions();
-  const lazyData = { node: { key: "nested" } };
+  const lazyData = { node: { key: "nested", isSelected: () => true } };
   options.lazyLoad({}, lazyData);
   await assert.rejects(lazyData.result, /private API detail/);
   assert.deepEqual(calls, ["0", "bar", "nested"]);
@@ -355,7 +361,7 @@ test("lazy folder errors reject and the retry action reloads only that folder", 
   assert.equal(focused, true);
   assert.equal(reloads, 1);
   fail = false;
-  const retryData = { node: { key: "nested" } };
+  const retryData = { node: { key: "nested", isSelected: () => true } };
   options.lazyLoad({}, retryData);
   const children = await retryData.result;
   assert.deepEqual(calls, ["0", "bar", "nested", "nested"]);
@@ -381,6 +387,17 @@ test("tree page loads local Fancytree assets and applies larger rows and connect
   assert.match(css, /font-size:\s*21px/);
   assert.match(css, /padding-top:\s*3px/);
   assert.match(css, /padding-bottom:\s*3px/);
+  assert.match(css, /bi-folder-fill[\s\S]*color:\s*#d99a00/);
+  assert.match(css, /bi-bookmark-fill[\s\S]*color:\s*#2878b8/);
+  assert.match(css, /fancytree-selected[\s\S]*background-color:\s*#cce9cc/);
+  assert.match(css, /fancytree-partsel[\s\S]*background-color:\s*#cce9cc/);
+  assert.match(css, /fancytree-active[\s\S]*background-color:\s*#c3daee/);
+  assert.match(css, /fancytree-treefocus[\s\S]*background-color:\s*#bee3be/);
+  assert.match(css, /fancytree-treefocus[\s\S]*background-color:\s*#b3d1ea/);
+  assert.match(css, /fancytree-title[\s\S]*color:\s*#444/);
+  assert.match(script, /const inheritSelection = data\.node\.isSelected\(\)/);
+  assert.match(css, /fancytree-icon\.bi-folder-fill[\s\S]*color:\s*#d99a00/);
+  assert.match(css, /fancytree-icon\.bi-bookmark-fill[\s\S]*color:\s*#2878b8/);
   assert.match(fancytreeCss, /fancytree-connectors/);
   assert.match(fancytreeCss, /vline\.gif/);
 });

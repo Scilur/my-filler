@@ -46,11 +46,54 @@ h1 {
 }
 
 #bookmarks .fancytree-container span.fancytree-title {
+    color: #444;
     min-height: 1.8em;
     padding-top: 3px;
     padding-bottom: 3px;
     white-space: normal;
     overflow-wrap: anywhere;
+}
+
+#bookmarks .fancytree-container span.fancytree-node.fancytree-selected,
+#bookmarks .fancytree-container span.fancytree-node.fancytree-partsel,
+#bookmarks .fancytree-container span.fancytree-node.fancytree-selected span.fancytree-title {
+    background-color: #cce9cc;
+    border-color: #cce9cc;
+}
+
+#bookmarks .fancytree-container span.fancytree-node.fancytree-partsel span.fancytree-title {
+    background-color: #cce9cc;
+}
+
+#bookmarks .fancytree-container span.fancytree-node.fancytree-active,
+#bookmarks .fancytree-container span.fancytree-node.fancytree-active span.fancytree-title {
+    background-color: #c3daee;
+    border-color: #c3daee;
+}
+
+#bookmarks .fancytree-container.fancytree-treefocus span.fancytree-node.fancytree-selected,
+#bookmarks .fancytree-container.fancytree-treefocus span.fancytree-node.fancytree-partsel,
+#bookmarks .fancytree-container.fancytree-treefocus span.fancytree-node.fancytree-selected span.fancytree-title {
+    background-color: #bee3be;
+    border-color: #bee3be;
+}
+
+#bookmarks .fancytree-container.fancytree-treefocus span.fancytree-node.fancytree-partsel span.fancytree-title {
+    background-color: #bee3be;
+}
+
+#bookmarks .fancytree-container.fancytree-treefocus span.fancytree-node.fancytree-active,
+#bookmarks .fancytree-container.fancytree-treefocus span.fancytree-node.fancytree-active span.fancytree-title {
+    background-color: #b3d1ea;
+    border-color: #b3d1ea;
+}
+
+#bookmarks .fancytree-container span.fancytree-icon.bi-folder-fill {
+    color: #d99a00;
+}
+
+#bookmarks .fancytree-container span.fancytree-icon.bi-bookmark-fill {
+    color: #2878b8;
 }
 
 #bookmarks .fancytree-container span.fancytree-expander,

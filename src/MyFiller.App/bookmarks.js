@@ -165,10 +165,10 @@ function initializeTree(nodes) {
         expanderOpen: "bi-chevron-down",
         loading: "bi-arrow-repeat fancytree-helper-spin",
         error: "bi-exclamation-triangle",
-        doc: "bi-bookmark",
-        docOpen: "bi-bookmark",
-        folder: "bi-folder",
-        folderOpen: "bi-folder2-open"
+        doc: "bi-bookmark-fill",
+        docOpen: "bi-bookmark-fill",
+        folder: "bi-folder-fill",
+        folderOpen: "bi-folder-fill"
       }
     },
     escapeTitles: true,
@@ -180,7 +180,11 @@ function initializeTree(nodes) {
     nodata: false,
     source: nodes,
     lazyLoad(event, data) {
-      data.result = chrome.bookmarks.getChildren(data.node.key).then(children => children.map(toTreeNode));
+      const inheritSelection = data.node.isSelected();
+      data.result = chrome.bookmarks.getChildren(data.node.key).then(children => children.map(bookmark => ({
+        ...toTreeNode(bookmark),
+        selected: inheritSelection
+      })));
     },
     loadError(event, data) {
       showStatus(`Could not load "${data.node.title}".`, "alert", () => {
