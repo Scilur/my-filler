@@ -74,9 +74,30 @@ function renderBookmarkUrl(event, data) {
 }
 
 function updateSelectionIntent(node, selected) {
+  const descendants = [];
+  node.visit(child => {
+    if (child !== node) descendants.push(child);
+  });
+
+  for (let index = descendants.length - 1; index >= 0; index--) {
+    const child = descendants[index];
+    child._lastSelectIntent = selected;
+    if (child.isSelected() !== selected) {
+      child.setSelected(selected, { noEvents: true });
+    }
+  }
+
   node.visit(child => {
     child._lastSelectIntent = selected;
   });
+}
+
+function updateAncestorSelectionIntent(node) {
+  for (let parent = node.parent; parent && !parent.isRootNode(); parent = parent.parent) {
+    if (!parent.partsel) {
+      parent._lastSelectIntent = parent.isSelected();
+    }
+  }
 }
 
 function cloneBookmarkSubtree(node) {
@@ -200,6 +221,7 @@ function initializeTree(nodes) {
     },
     select(event, data) {
       updateSelectionIntent(data.node, data.node.isSelected());
+      updateAncestorSelectionIntent(data.node);
     },
     loadError(event, data) {
       showStatus(`Could not load "${data.node.title}".`, "alert", () => {

@@ -155,18 +155,40 @@ test("Fancytree starts with exactly two visible levels and preserves Chrome orde
   assert.equal(renderedSpan.children[0].textContent, "<img src=x>");
 });
 
-test("deselection intent reaches loaded and lazy descendants of a partial folder", async () => {
+test("deselection of a previously selected parent clears all loaded descendants", async () => {
   const viewer = createViewer(async id => {
     if (id === "0") return [folder("bar", "Bar")];
     return [folder("deeper", "Deeper")];
   }, "0");
   await viewer.ready();
   const options = viewer.getTreeOptions();
-  const loadedChild = { _lastSelectIntent: true };
-  const lazyChild = { _lastSelectIntent: true };
+  const selectionChanges = [];
+  const selectable = id => {
+    let selected = true;
+    return {
+      _lastSelectIntent: true,
+      isSelected: () => selected,
+      setSelected(value, options) {
+        selected = value;
+        selectionChanges.push([id, value, options.noEvents]);
+      }
+    };
+  };
+  const loadedChild = selectable("loaded");
+  const lazyChild = selectable("lazy");
+  let folderSelected = false;
+  const ancestor = {
+    _lastSelectIntent: true,
+    partsel: true,
+    isRootNode: () => false,
+    isSelected: () => false,
+    parent: { isRootNode: () => true }
+  };
   const folderNode = {
     _lastSelectIntent: true,
-    isSelected: () => false,
+    isSelected: () => folderSelected,
+    setSelected(value) { folderSelected = value; },
+    parent: ancestor,
     visit(callback) {
       callback(this);
       callback(loadedChild);
@@ -178,6 +200,27 @@ test("deselection intent reaches loaded and lazy descendants of a partial folder
   assert.equal(folderNode._lastSelectIntent, false);
   assert.equal(loadedChild._lastSelectIntent, false);
   assert.equal(lazyChild._lastSelectIntent, false);
+  assert.equal(loadedChild.isSelected(), false);
+  assert.equal(lazyChild.isSelected(), false);
+  assert.deepEqual(selectionChanges, [
+    ["lazy", false, true],
+    ["loaded", false, true]
+  ]);
+  assert.equal(ancestor._lastSelectIntent, true);
+
+  folderSelected = true;
+  options.select({}, { node: folderNode });
+  assert.equal(loadedChild.isSelected(), true);
+  assert.equal(lazyChild.isSelected(), true);
+
+  folderSelected = false;
+  assert.equal(loadedChild.isSelected(), true);
+  assert.equal(lazyChild.isSelected(), true);
+  ancestor.partsel = false;
+  options.select({}, { node: folderNode });
+  assert.equal(loadedChild.isSelected(), false);
+  assert.equal(lazyChild.isSelected(), false);
+  assert.equal(ancestor._lastSelectIntent, false);
 
   const lazyData = {
     node: { key: "nested", isSelected: () => false, _lastSelectIntent: false }
@@ -185,14 +228,22 @@ test("deselection intent reaches loaded and lazy descendants of a partial folder
   options.lazyLoad({}, lazyData);
   const children = await lazyData.result;
   assert.equal(children[0].selected, false);
-  options.loadChildren({}, {
-    node: {
-      ...lazyData.node,
-      isSelected: () => false,
-      visit(callback) { children.forEach(callback); }
+  const loadedLazyChildren = children.map(child => ({
+    _lastSelectIntent: undefined,
+    isSelected: () => child.selected,
+    setSelected() {}
+  }));
+  const loadedLazyFolder = {
+    ...lazyData.node,
+    visit(callback) {
+      callback(this);
+      loadedLazyChildren.forEach(callback);
     }
+  };
+  options.loadChildren({}, {
+    node: loadedLazyFolder
   });
-  assert.equal(children[0]._lastSelectIntent, false);
+  assert.equal(loadedLazyChildren[0]._lastSelectIntent, false);
 });
 
 test("Import Selected downloads selected branches with unloaded descendants as full-tree JSON", async () => {
@@ -442,6 +493,7 @@ test("tree page loads local Fancytree assets and applies larger rows and connect
   assert.match(css, /fancytree-title[\s\S]*color:\s*#444/);
   assert.match(script, /const inheritSelection = data\.node\.isSelected\(\) \|\| data\.node\._lastSelectIntent === true/);
   assert.match(script, /function updateSelectionIntent/);
+  assert.match(script, /function updateAncestorSelectionIntent/);
   assert.match(css, /fancytree-icon\.bi-folder-fill[\s\S]*color:\s*#d99a00/);
   assert.match(css, /fancytree-icon\.bi-bookmark-fill[\s\S]*color:\s*#2878b8/);
   assert.match(fancytreeCss, /fancytree-connectors/);
