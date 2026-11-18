@@ -36,6 +36,11 @@ $(document).ready(async function() {
     chrome.tabs.create({ url: chrome.runtime.getURL("demo.html") });
   });
 
+  $("#btnImportBookmarks").on("click", function(e) {
+    e.preventDefault();
+    chrome.tabs.create({ url: chrome.runtime.getURL("bookmarks.html") });
+  });
+
   $("#btnGetBookmarks").on("click", async function(e) {
     e.preventDefault();
     await exportBookmarks();
