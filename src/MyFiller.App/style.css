@@ -62,6 +62,46 @@ button.button-custom-small {
     text-align: center; 
 }
 
+.action-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+}
+
+.action-card-heading {
+    margin: 0 0 8px;
+    color: #555;
+    font-size: 11px;
+    font-weight: 400;
+    text-align: center;
+}
+
+.action-links {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 4px;
+}
+
+.action-set-link {
+    width: auto;
+    height: auto;
+    padding: 2px 0;
+    border-radius: 0;
+    color: #0d6efd;
+    font-size: 13px;
+    font-weight: 400;
+}
+
+.action-set-link:hover {
+    text-decoration: underline;
+}
+
+.action-links-empty {
+    color: #6c757d;
+    font-size: 12px;
+}
+
 .separator-s { 
     height: 10px; 
 }
