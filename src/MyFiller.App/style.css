@@ -64,8 +64,19 @@ button.button-custom-small {
 
 .action-cards {
     display: flex;
-    flex-direction: column;
-    gap: 10px;
+    flex-direction: row;
+    align-items: stretch;
+}
+
+.action-cards > .card {
+    flex: 1 1 50%;
+    min-width: 0;
+}
+
+.action-cards > .card + .card {
+    border-left: 1px solid #adb5bd;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
 }
 
 .action-card-heading {

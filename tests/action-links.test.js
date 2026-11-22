@@ -121,12 +121,14 @@ test("running a link sends only its selected action set to the active tab", asyn
   assert.equal(status.text, "Success!");
 });
 
-test("action cards stack vertically and action links use full-width Save styling", () => {
+test("action cards sit side-by-side with a vertical divider and full-width Save-style links", () => {
   const popupHtml = fs.readFileSync(path.join(appPath, "popup.html"), "utf8");
   const style = fs.readFileSync(path.join(appPath, "style.css"), "utf8");
 
   assert.match(popupHtml, /<div class="action-cards">[\s\S]*id="pageActions"[\s\S]*id="pinnedActions"/);
-  assert.match(style, /\.action-cards\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*column;/);
+  assert.match(style, /\.action-cards\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*row;/);
+  assert.match(style, /\.action-cards\s*>\s*\.card\s*\{[^}]*flex:\s*1 1 50%;/);
+  assert.match(style, /\.action-cards\s*>\s*\.card\s*\+\s*\.card\s*\{[^}]*border-left:\s*1px solid #adb5bd;/);
   assert.match(style, /\.action-links\s*\{[^}]*align-items:\s*stretch;[^}]*margin:\s*0 10px;/);
   assert.match(style, /\.action-set-link\s*\{[^}]*width:\s*100%;[^}]*height:\s*24px;/);
   assert.match(popupHtml, /<h2 class="action-card-heading">Page Actions<\/h2>[\s\S]*<h2 class="action-card-heading">Pinned Actions<\/h2>/);
