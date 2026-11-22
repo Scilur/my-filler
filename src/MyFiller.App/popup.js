@@ -253,7 +253,7 @@ function renderActionLinks(containerId, actionSets, emptyMessage) {
   actionSets.forEach(actionSet => {
     const link = document.createElement("a");
     link.href = "#";
-    link.className = "href-button action-set-link";
+    link.className = "button-custom-small href-button-circle-sm blue-circle action-set-link";
     link.textContent = actionSet.name || "(Unnamed action set)";
     link.addEventListener("click", async event => {
       event.preventDefault();
