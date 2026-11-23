@@ -62,6 +62,51 @@ button.button-custom-small {
     text-align: center; 
 }
 
+.action-cards {
+    display: flex;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 10px;
+}
+
+.action-cards > .card {
+    flex: 1 1 50%;
+    min-width: 0;
+}
+
+.action-cards > .card > .card-body {
+    padding-left: 20px;
+    padding-right: 20px;
+}
+
+.action-card-heading {
+    margin: 0 0 8px;
+    color: #555;
+    font-size: 11px;
+    font-weight: 400;
+    text-align: center;
+}
+
+.action-links {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    margin: 0;
+}
+
+.href-button-circle-sm.action-set-link {
+    width: 100%;
+    height: 24px;
+    margin: 0;
+    padding: 0 10px;
+}
+
+.action-links-empty {
+    color: #6c757d;
+    font-size: 12px;
+}
+
 .separator-s { 
     height: 10px; 
 }
@@ -367,6 +412,16 @@ button.button-custom-small {
 
 .blue-circle:hover {
     background-color: #138496;
+}
+
+.pinned-action-set-link {
+    background-color: #6c757d;
+    color: #fff;
+}
+
+.pinned-action-set-link:hover {
+    background-color: #5c636a;
+    color: #fff;
 }
 
 .yellow-circle {

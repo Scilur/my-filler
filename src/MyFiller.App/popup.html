@@ -147,13 +147,21 @@
   <!-- VALUES LISTS MANAGEMENT -->
 
   <!-- ACTIONS BUTTONS -->
-  <div class="card">
-    <div class="card-body">
-      <div class="info">Quick Actions:</div>
-      <button id="btnSendStoredData" class="btn btn-sm btn-primary" title="Do Action">Run Page Action</button>
-      <div id="status" role="status" aria-live="polite"></div>
+  <div id="actionCards" class="action-cards">
+    <div class="card">
+      <div class="card-body">
+        <h2 class="action-card-heading">Page Actions</h2>
+        <div id="pageActions" class="action-links"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <h2 class="action-card-heading">Pinned Actions</h2>
+        <div id="pinnedActions" class="action-links"></div>
+      </div>
     </div>
   </div>
+  <div id="status" role="status" aria-live="polite"></div>
   <!-- ACTIONS BUTTONS -->
   
   <!-- TEMPLATES -->

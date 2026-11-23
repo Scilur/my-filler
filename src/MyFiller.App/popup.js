@@ -1,5 +1,4 @@
 ﻿const LOGIN_PAGE_ACCOUNT = "LOGIN_PAGE_ACCOUNT";
-const MAIN_PAGE_ACCOUNT = "MAIN-PAGE-ACCOUNT";
 
 
 let tableShowAll = null;
@@ -7,6 +6,7 @@ let tableValuesLists = null;
 let tableListValues = null;
 let valuesListDraft = null;
 let editingListValueId = null;
+let managementMode = null;
 
 
 
@@ -159,27 +159,7 @@ $(document).ready(async function() {
     }
   });
 
-  $('#btnSendStoredData').on('click', async () => {
-    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-    if (!tab?.id || !tab?.url) return;
-
-    const result = await chrome.storage.local.get([MAIN_PAGE_ACCOUNT]);
-    const dataToFill = result[MAIN_PAGE_ACCOUNT];
-    
-    if (!dataToFill) {
-      $("#status").text("No data found.");
-      return;
-    }
-
-    try {
-      const response = await chrome.tabs.sendMessage(tab.id, { action: "FILL_STORED_DATA_BEGIN", payload: dataToFill });
-      $("#status").text(response?.status || "Done!");
-    } catch (error) {
-      $("#status").text("Error: Refresh the page.");
-    }
-  });
-
-  
+  await loadActionLinks();
 
 
   $("#btnAddActionSet").on("click", function(e) {
@@ -223,6 +203,96 @@ $(document).ready(async function() {
 
 });
 
+function getPageActionSets(actionSets, pageUrl) {
+  return actionSets
+    .filter(actionSet => DRE.UrlUtils.matchesPageUrl(
+      actionSet.pageUrl,
+      pageUrl,
+      actionSet.pageSelector
+    ))
+    .sort((left, right) => getPageActionSelectorOrder(left) - getPageActionSelectorOrder(right));
+}
+
+function getPinnedActionSets(actionSets) {
+  return actionSets
+    .filter(actionSet => actionSet.isPinned === true)
+    .sort((left, right) => {
+      const byName = String(left.name || "").localeCompare(
+        String(right.name || ""),
+        undefined,
+        { sensitivity: "base" }
+      );
+      return byName || String(left.id || "").localeCompare(String(right.id || ""));
+    });
+}
+
+async function loadActionLinks() {
+  try {
+    const actionSets = await DRE.ActionSetRepository.getAll();
+    renderActionLinks("pinnedActions", getPinnedActionSets(actionSets), "No pinned actions");
+
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    const pageActionSets = tab?.url ? getPageActionSets(actionSets, tab.url) : [];
+    renderActionLinks("pageActions", pageActionSets, "No matching actions");
+  } catch (error) {
+    $("#status").text(`Unable to load actions: ${error.message}`);
+  }
+}
+
+function renderActionLinks(containerId, actionSets, emptyMessage) {
+  const container = document.getElementById(containerId);
+  container.replaceChildren();
+
+  if (actionSets.length === 0) {
+    const emptyState = document.createElement("span");
+    emptyState.className = "action-links-empty";
+    emptyState.textContent = emptyMessage;
+    container.appendChild(emptyState);
+    return;
+  }
+
+  actionSets.forEach(actionSet => {
+    const link = document.createElement("a");
+    link.href = "#";
+    link.className = "button-custom-small href-button-circle-sm blue-circle action-set-link";
+    if (containerId === "pinnedActions") {
+      link.classList.add("pinned-action-set-link");
+    }
+    link.textContent = actionSet.name || "(Unnamed action set)";
+    link.addEventListener("click", async event => {
+      event.preventDefault();
+      await runActionSet(actionSet);
+    });
+    container.appendChild(link);
+  });
+}
+
+async function runActionSet(actionSet) {
+  try {
+    const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
+    if (tab?.id == null || !tab.url) {
+      $("#status").text("No active page is available.");
+      return;
+    }
+
+    const response = await chrome.tabs.sendMessage(tab.id, {
+      action: "FILL_STORED_DATA_BEGIN",
+      payload: actionSet
+    });
+    $("#status").text(response?.status || "Done!");
+  } catch (error) {
+    $("#status").text(`Unable to run action: ${error.message}`);
+  }
+}
+
+function getPageActionSelectorOrder(actionSet) {
+  return {
+    "full-url": 0,
+    "url-only": 1,
+    "domain-only": 2
+  }[actionSet.pageSelector || "full-url"] ?? 3;
+}
+
 async function exportBookmarks() {
   $("#bookmarksExportError").text("");
   try {
@@ -239,6 +309,8 @@ async function exportBookmarks() {
 
 
 async function showManageActionSets() {
+  managementMode = "action-sets";
+  $("#actionCards").hide();
   $("#divManageActionSets").show();
   if (!tableShowAll) {
     tableShowAll = initTable("#tableAll");
@@ -250,6 +322,12 @@ async function showManageActionSets() {
 
 async function hideManageActionSets() {
   $("#divManageActionSets").hide();
+  if (managementMode === "action-sets") {
+    managementMode = null;
+  }
+  if (!managementMode) {
+    $("#actionCards").show();
+  }
 }
 
 function resetToggleButton(button) {
@@ -260,6 +338,8 @@ function resetToggleButton(button) {
 }
 
 async function showManageValuesLists() {
+  managementMode = "values-lists";
+  $("#actionCards").hide();
   $("#divManageValuesLists").show();
   if (!tableValuesLists) {
     tableValuesLists = initValuesListsTable();
@@ -271,6 +351,12 @@ async function showManageValuesLists() {
 
 function hideManageValuesLists() {
   $("#divManageValuesLists").hide();
+  if (managementMode === "values-lists") {
+    managementMode = null;
+  }
+  if (!managementMode) {
+    $("#actionCards").show();
+  }
 }
 
 function initValuesListsTable() {

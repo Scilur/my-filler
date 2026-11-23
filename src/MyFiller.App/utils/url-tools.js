@@ -61,10 +61,31 @@ DRE.UrlUtils = DRE.UrlUtils || {};
     return result;
   }
 
+  function matchesPageUrl(actionSetUrl, currentPageUrl, pageSelector) {
+    const selector = pageSelector || "full-url";
+    const actionSetAddress = buildPathSelector(actionSetUrl, selector);
+    const currentPageAddress = buildPathSelector(currentPageUrl, selector);
+
+    if (!actionSetAddress || !currentPageAddress) {
+      return false;
+    }
+
+    const normalizedActionSetAddress = actionSetAddress.toLowerCase();
+    const normalizedCurrentPageAddress = currentPageAddress.toLowerCase();
+
+    if (selector === "url-only") {
+      return normalizedCurrentPageAddress === normalizedActionSetAddress
+        || normalizedCurrentPageAddress.startsWith(`${normalizedActionSetAddress}/`);
+    }
+
+    return normalizedCurrentPageAddress === normalizedActionSetAddress;
+  }
+
   // Public functions
   context.urlWithoutProtocol = urlWithoutProtocol;
   context.getFullUrl = getFullUrl;
   context.getUrlOnly = getUrlOnly;
   context.getDomainOnly = getDomainOnly;
   context.buildPathSelector = buildPathSelector;
+  context.matchesPageUrl = matchesPageUrl;
 })(DRE.UrlUtils);
