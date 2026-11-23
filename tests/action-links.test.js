@@ -125,7 +125,7 @@ test("action cards have 10 px spacing and links have 20 px edge spacing", () => 
   const popupHtml = fs.readFileSync(path.join(appPath, "popup.html"), "utf8");
   const style = fs.readFileSync(path.join(appPath, "style.css"), "utf8");
 
-  assert.match(popupHtml, /<div class="action-cards">[\s\S]*id="pageActions"[\s\S]*id="pinnedActions"/);
+  assert.match(popupHtml, /<div id="actionCards" class="action-cards">[\s\S]*id="pageActions"[\s\S]*id="pinnedActions"/);
   assert.match(style, /\.action-cards\s*\{[^}]*display:\s*flex;[^}]*flex-direction:\s*row;/);
   assert.match(style, /\.action-cards\s*\{[^}]*gap:\s*10px;/);
   assert.match(style, /\.action-cards\s*>\s*\.card\s*\{[^}]*flex:\s*1 1 50%;/);
@@ -143,4 +143,13 @@ test("pinned action links use gray styling while page action links stay blue", (
   assert.match(style, /\.pinned-action-set-link\s*\{[^}]*background-color:\s*#6c757d;[^}]*color:\s*#fff;/);
   assert.match(style, /\.pinned-action-set-link:hover\s*\{[^}]*background-color:\s*#5c636a;/);
   assert.match(style, /\.blue-circle\s*\{[^}]*background-color:\s*#17a2b8;/);
+});
+
+test("action cards are wrapped in a container that management modes can hide", () => {
+  const popupHtml = fs.readFileSync(path.join(appPath, "popup.html"), "utf8");
+  const popupScript = fs.readFileSync(path.join(appPath, "popup.js"), "utf8");
+
+  assert.match(popupHtml, /<div id="actionCards" class="action-cards">/);
+  assert.match(popupScript, /\$\("#actionCards"\)\.hide\(\)/);
+  assert.match(popupScript, /\$\("#actionCards"\)\.show\(\)/);
 });

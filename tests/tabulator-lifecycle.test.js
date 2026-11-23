@@ -9,7 +9,8 @@ const popupPath = path.join(__dirname, "..", "src", "MyFiller.App", "popup.js");
 function createPopupHarness() {
   const visibility = {
     "#divManageActionSets": false,
-    "#divManageValuesLists": false
+    "#divManageValuesLists": false,
+    "#actionCards": true
   };
   const instances = [];
   let actionSets = [{ id: "set-1", name: "Initial action set" }];
@@ -84,6 +85,7 @@ test("management grids survive switching and Close/reopen with current data and 
   const { context, instances, visibility, setActionSets, setValuesLists } = createPopupHarness();
 
   await context.showManageActionSets();
+  assert.equal(visibility["#actionCards"], false);
   const actionGrid = instances.find(grid => grid.selector === "#tableAll");
   assert.ok(actionGrid);
   assert.equal(actionGrid.visibleAtCreation, true);
@@ -91,6 +93,7 @@ test("management grids survive switching and Close/reopen with current data and 
 
   await context.hideManageActionSets();
   await context.showManageValuesLists();
+  assert.equal(visibility["#actionCards"], false);
   const valuesGrid = instances.find(grid => grid.selector === "#tableValuesLists");
   assert.ok(valuesGrid);
   assert.equal(valuesGrid.visibleAtCreation, true);
@@ -99,6 +102,7 @@ test("management grids survive switching and Close/reopen with current data and 
   setActionSets([{ id: "set-2", name: "Updated action set" }]);
   await context.hideManageValuesLists();
   await context.showManageActionSets();
+  assert.equal(visibility["#actionCards"], false);
   assert.deepEqual(actionGrid.data.map(row => row.name), ["Updated action set"]);
   assert.equal(actionGrid.destroyCount, 0);
 
@@ -113,6 +117,7 @@ test("management grids survive switching and Close/reopen with current data and 
   await context.showManageActionSets();
   assert.deepEqual(actionGrid.data.map(row => row.name), ["Reopened action set"]);
   await context.hideManageActionSets();
+  assert.equal(visibility["#actionCards"], true);
   await context.showManageActionSets();
   assert.deepEqual(actionGrid.data.map(row => row.name), ["Reopened action set"]);
 
@@ -120,6 +125,7 @@ test("management grids survive switching and Close/reopen with current data and 
   await context.hideManageActionSets();
   await context.showManageValuesLists();
   await context.hideManageValuesLists();
+  assert.equal(visibility["#actionCards"], true);
   await context.showManageValuesLists();
   assert.deepEqual(valuesGrid.data.map(row => row.name), ["Reopened values list"]);
 

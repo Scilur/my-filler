@@ -6,6 +6,7 @@ let tableValuesLists = null;
 let tableListValues = null;
 let valuesListDraft = null;
 let editingListValueId = null;
+let managementMode = null;
 
 
 
@@ -308,6 +309,8 @@ async function exportBookmarks() {
 
 
 async function showManageActionSets() {
+  managementMode = "action-sets";
+  $("#actionCards").hide();
   $("#divManageActionSets").show();
   if (!tableShowAll) {
     tableShowAll = initTable("#tableAll");
@@ -319,6 +322,12 @@ async function showManageActionSets() {
 
 async function hideManageActionSets() {
   $("#divManageActionSets").hide();
+  if (managementMode === "action-sets") {
+    managementMode = null;
+  }
+  if (!managementMode) {
+    $("#actionCards").show();
+  }
 }
 
 function resetToggleButton(button) {
@@ -329,6 +338,8 @@ function resetToggleButton(button) {
 }
 
 async function showManageValuesLists() {
+  managementMode = "values-lists";
+  $("#actionCards").hide();
   $("#divManageValuesLists").show();
   if (!tableValuesLists) {
     tableValuesLists = initValuesListsTable();
@@ -340,6 +351,12 @@ async function showManageValuesLists() {
 
 function hideManageValuesLists() {
   $("#divManageValuesLists").hide();
+  if (managementMode === "values-lists") {
+    managementMode = null;
+  }
+  if (!managementMode) {
+    $("#actionCards").show();
+  }
 }
 
 function initValuesListsTable() {
