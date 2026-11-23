@@ -414,6 +414,16 @@ button.button-custom-small {
     background-color: #138496;
 }
 
+.pinned-action-set-link {
+    background-color: #6c757d;
+    color: #fff;
+}
+
+.pinned-action-set-link:hover {
+    background-color: #5c636a;
+    color: #fff;
+}
+
 .yellow-circle {
     background-color: #ffc107;
     color: #212529;

@@ -134,3 +134,13 @@ test("action cards have 10 px spacing and links have 20 px edge spacing", () => 
   assert.match(style, /\.href-button-circle-sm\.action-set-link\s*\{[^}]*width:\s*100%;[^}]*height:\s*24px;/);
   assert.match(popupHtml, /<h2 class="action-card-heading">Page Actions<\/h2>[\s\S]*<h2 class="action-card-heading">Pinned Actions<\/h2>/);
 });
+
+test("pinned action links use gray styling while page action links stay blue", () => {
+  const popupScript = fs.readFileSync(path.join(appPath, "popup.js"), "utf8");
+  const style = fs.readFileSync(path.join(appPath, "style.css"), "utf8");
+
+  assert.match(popupScript, /containerId === "pinnedActions"[\s\S]*pinned-action-set-link/);
+  assert.match(style, /\.pinned-action-set-link\s*\{[^}]*background-color:\s*#6c757d;[^}]*color:\s*#fff;/);
+  assert.match(style, /\.pinned-action-set-link:hover\s*\{[^}]*background-color:\s*#5c636a;/);
+  assert.match(style, /\.blue-circle\s*\{[^}]*background-color:\s*#17a2b8;/);
+});

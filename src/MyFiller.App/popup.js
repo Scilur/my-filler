@@ -254,6 +254,9 @@ function renderActionLinks(containerId, actionSets, emptyMessage) {
     const link = document.createElement("a");
     link.href = "#";
     link.className = "button-custom-small href-button-circle-sm blue-circle action-set-link";
+    if (containerId === "pinnedActions") {
+      link.classList.add("pinned-action-set-link");
+    }
     link.textContent = actionSet.name || "(Unnamed action set)";
     link.addEventListener("click", async event => {
       event.preventDefault();
