@@ -166,6 +166,7 @@ function createPopupContext() {
       is() {
         return state.isPinned;
       },
+      text() {},
       prop(name, value) {
         if (name === "checked") state.isPinned = value;
       },
