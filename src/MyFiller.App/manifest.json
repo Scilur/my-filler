@@ -20,6 +20,7 @@
       "js": [
         "./libs/jquery-4.0.0/jquery-4.0.0.slim.min.js",
         "utils/field-value-options.js",
+        "utils/textbox-value-source.js",
         "content.js"
       ]
     }

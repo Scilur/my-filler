@@ -176,6 +176,13 @@
         </button>
         <div class="field-selector-options" role="listbox" hidden></div>
       </div>
+      <select class="textbox-value-source form-select form-select-sm" aria-label="Textbox value source">
+        <option value="manual">Manual value</option>
+        <option value="fixed-list">Fixed value from list</option>
+        <option value="random-list">Random value from list</option>
+        <option value="random-integer">Random integer range</option>
+        <option value="random-decimal">Random decimal range</option>
+      </select>
       <select class="field-values-list form-select form-select-sm" aria-label="Choose a values list">
         <option value="">No values list</option>
       </select>
@@ -185,6 +192,12 @@
           <i class="bi bi-chevron-down" aria-hidden="true"></i>
         </button>
         <div class="field-value-options" role="listbox" hidden></div>
+      </div>
+      <div class="textbox-range" hidden>
+        <input type="text" class="range-start form-control form-control-sm" aria-label="Range start" placeholder="Start" />
+        <input type="text" class="range-end form-control form-control-sm" aria-label="Range end" placeholder="End" />
+        <input type="text" class="range-step form-control form-control-sm" aria-label="Integer range step" placeholder="Step" />
+        <input type="text" class="range-precision form-control form-control-sm" aria-label="Decimal places" placeholder="Decimal places (0–12)" />
       </div>
       <a href="#" class="href-button-circle-sm red-circle btn-remove-field">Remove</a>
     </div>
@@ -292,6 +305,7 @@
   <script src="./modules/values-list-repository.js"></script>
   <script src="./utils/url-tools.js"></script>
   <script src="./utils/field-value-options.js"></script>
+  <script src="./utils/textbox-value-source.js"></script>
   
   <script src="./components/toggle-button/toggle-button.js" defer></script>
   <script src="./components/url-path/url-path.js" defer></script>

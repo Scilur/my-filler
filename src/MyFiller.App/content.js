@@ -71,7 +71,8 @@ function executeStoredValues(values, startIndex = 0, errorGroups = {
   "checkbox state": [],
   "radio value": [],
   "click action": [],
-  "pause duration": []
+  "pause duration": [],
+  "textbox value": []
 }) {
   for (let index = startIndex; index < values.length; index += 1) {
     const item = values[index];
@@ -100,8 +101,45 @@ function executeStoredValues(values, startIndex = 0, errorGroups = {
     } else if (item.type === "radio") {
       error = setRadioValue(selector, item.valueType, value);
       errorType = "radio value";
+    } else if (item.valueSource) {
+      return resolveTextboxValue(item.valueSource).then(result => {
+        if (result.error) {
+          errorGroups["textbox value"].push(`"${selector}": ${result.error}`);
+        } else {
+          try {
+            const targets = $(selector);
+            if (!targets.length) throw new Error("no matching element");
+            targets.val(result.value);
+          } catch (error) {
+            errorGroups["textbox value"].push(`"${selector}": ${error.message}`);
+          }
+        }
+        return executeStoredValues(values, index + 1, errorGroups);
+      });
     } else {
       $(selector).val(value);
+    }
+
+    async function resolveTextboxValue(source) {
+      try {
+        if (source.type === "random-list") {
+          if (!source.listId) throw new Error("values list is not selected");
+          const result = await chrome.storage.local.get(["VALUES-LISTS"]);
+          const lists = result["VALUES-LISTS"];
+          const list = Array.isArray(lists) ? lists.find(item => item.id === source.listId) : null;
+          if (!list) throw new Error(`values list "${source.listId}" not found`);
+          if (!Array.isArray(list.values) || list.values.length === 0) {
+            throw new Error(`values list "${source.listId}" is empty`);
+          }
+          const item = list.values[Math.floor(Math.random() * list.values.length)];
+          const value = typeof item === "object" && item !== null ? item.value : item;
+          if (typeof value !== "string") throw new Error(`values list "${source.listId}" contains an invalid value`);
+          return { value };
+        }
+        return { value: DRE.TextboxValueSource.randomRangeValue(source) };
+      } catch (error) {
+        return { error: error.message };
+      }
     }
 
     if (error) {

@@ -131,6 +131,10 @@ $(document).ready(async function() {
     closeFieldValueOptions(valueControl);
   });
 
+  $("#fieldsContainer").on("change", ".textbox-value-source", function() {
+    updateTextboxValueSource(this.closest(".frm-field"));
+  });
+
   $('#btnSendLoginData').on('click', async () => {
     const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
     if (!tab?.id || !tab?.url) return;
@@ -571,10 +575,19 @@ async function refreshValuesListMenu(field, preferredSelectedId) {
       option.textContent = list.name;
       select.appendChild(option);
     });
-    select.value = lists.some(list => list.id === selectedId) ? selectedId : "";
-    const valueToggle = currentField.querySelector(".field-value-toggle");
+    const owner = currentField.matches(".field-values-list") ? currentField.closest?.(".frm-field") : currentField;
+    const source = owner?.querySelector(".textbox-value-source");
+    const missingRandomList = source?.value === "random-list" && selectedId && !lists.some(list => list.id === selectedId);
+    if (missingRandomList) {
+      const option = document.createElement("option");
+      option.value = selectedId;
+      option.textContent = `Missing list (${selectedId})`;
+      select.appendChild(option);
+    }
+    select.value = lists.some(list => list.id === selectedId) || missingRandomList ? selectedId : "";
+    const valueToggle = (owner || currentField).querySelector(".field-value-toggle");
     if (valueToggle) {
-      valueToggle.hidden = !select.value;
+      valueToggle.hidden = !select.value || Boolean(source && source.value !== "fixed-list");
     }
   });
 }
@@ -604,9 +617,35 @@ async function updateGrid(gridTable) {
 
 async function saveActionSet() {
   const pageData = readActionSetFromForm();
+  try {
+    await validateTextboxSources(pageData.values);
+  } catch (error) {
+    $("#status").text(`Unable to save action set: ${error.message}`);
+    return;
+  }
   await DRE.ActionSetRepository.upsert(pageData);
   $("#txtActionSetId").val(pageData.id);
   await updateGrid(tableShowAll);
+  $("#status").text("");
+}
+
+async function validateTextboxSources(values) {
+  for (const [index, field] of values.entries()) {
+    const source = field.valueSource;
+    if (!source) continue;
+    try {
+      if (source.type === "random-list") {
+        const list = await DRE.ValuesListRepository.findById(source.listId);
+        if (!list || !Array.isArray(list.values) || list.values.length === 0) {
+          throw new Error("choose an existing, non-empty values list");
+        }
+      } else {
+        DRE.TextboxValueSource.validateRange(source);
+      }
+    } catch (error) {
+      throw new Error(`field ${index + 1}: ${error.message}`);
+    }
+  }
 }
 
 function cancelActionSetEdit() {
@@ -756,11 +795,29 @@ function readActionSetFromForm() {
       pageData.values.push({ type: fieldType, selector: fieldSelector, valueType, value: fieldValue });
     } else {
       const valuesListId = $(this).find(".field-values-list").val();
+      const sourceControl = this.querySelector(".textbox-value-source");
+      const sourceType = sourceControl?.value || "manual";
+      let valueSource;
+      if (sourceType === "random-list") {
+        valueSource = { type: sourceType, listId: valuesListId || "" };
+      } else if (sourceType === "random-integer" || sourceType === "random-decimal") {
+        valueSource = {
+          type: sourceType,
+          start: $(this).find(".range-start").val(),
+          end: $(this).find(".range-end").val(),
+          ...(sourceType === "random-integer"
+            ? { step: $(this).find(".range-step").val() }
+            : { precision: $(this).find(".range-precision").val() })
+        };
+      } else if (sourceType !== "manual" && sourceType !== "fixed-list") {
+        valueSource = { type: sourceType };
+      }
       pageData.values.push({
         type: fieldType,
         selector: fieldSelector,
         value: fieldValue,
-        ...(valuesListId ? { valuesListId } : {})
+        ...(valuesListId && !valueSource && (!sourceControl || sourceType === "fixed-list") ? { valuesListId } : {}),
+        ...(valueSource ? { valueSource } : {})
       });
     }
   });
@@ -799,13 +856,42 @@ async function addActionSetField(field) {
     clone.querySelector(".field-value-type").value = valueType;
   } else if (fieldType === "toggle") {
     clone.querySelector(".field-value").value = field?.value === true ? "checked" : "unchecked";
+  } else if (fieldType === "textbox" && clone.querySelector(".textbox-value-source")) {
+    const source = field?.valueSource;
+    const sourceControl = clone.querySelector(".textbox-value-source");
+    if (source && !["random-list", "random-integer", "random-decimal"].includes(source.type)) {
+      const option = document.createElement("option");
+      option.value = source.type;
+      option.textContent = `Unsupported source (${source.type})`;
+      sourceControl.appendChild(option);
+    }
+    sourceControl.value = source?.type || (field?.valuesListId ? "fixed-list" : "manual");
+    clone.querySelector(".range-start").value = source?.start ?? "";
+    clone.querySelector(".range-end").value = source?.end ?? "";
+    clone.querySelector(".range-step").value = source?.step ?? "";
+    clone.querySelector(".range-precision").value = source?.precision ?? "";
+    updateTextboxValueSource(clone);
   }
 
   fieldsContainer.appendChild(clone);
   updateActionSetFieldNumbers();
   if (clone.querySelector(".field-values-list")) {
-    await refreshValuesListMenu(clone, field?.valuesListId);
+    await refreshValuesListMenu(clone, field?.valueSource?.listId ?? field?.valuesListId);
   }
+}
+
+function updateTextboxValueSource(field) {
+  const type = field.querySelector(".textbox-value-source").value;
+  const list = field.querySelector(".field-values-list");
+  const control = field.querySelector(".field-value-control");
+  const range = field.querySelector(".textbox-range");
+  list.hidden = type !== "fixed-list" && type !== "random-list";
+  control.hidden = type !== "manual" && type !== "fixed-list";
+  range.hidden = type !== "random-integer" && type !== "random-decimal";
+  field.querySelector(".range-step").hidden = type !== "random-integer";
+  field.querySelector(".range-precision").hidden = type !== "random-decimal";
+  closeFieldValueOptions(control);
+  control.querySelector(".field-value-toggle").hidden = type !== "fixed-list" || !list.value;
 }
 
 function updateActionSetFieldNumbers() {

@@ -269,6 +269,31 @@ button.button-custom-small {
     grid-column: 5;
 }
 
+.frm-field[data-field-type="textbox"] .textbox-value-source {
+    grid-column: 4 / 6;
+}
+
+.frm-field[data-field-type="textbox"] .field-values-list {
+    grid-column: 3 / 5;
+    grid-row: 2;
+}
+
+.frm-field[data-field-type="textbox"] .field-value-control {
+    grid-column: 5;
+    grid-row: 2;
+}
+
+.frm-field[data-field-type="textbox"] .textbox-range {
+    grid-column: 3 / 6;
+    grid-row: 2;
+    display: flex;
+    gap: 6px;
+}
+
+.frm-field[data-field-type="textbox"] .textbox-range[hidden] {
+    display: none;
+}
+
 .frm-field.radio-field .field-value {
     grid-column: 5;
 }
