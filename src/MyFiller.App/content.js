@@ -130,7 +130,7 @@ function parsePauseDuration(value) {
 }
 
 function setSelectValue(selector, valueType, value) {
-  if (!["value", "text", "number"].includes(valueType)) {
+  if (!["value", "text", "number", "random"].includes(valueType)) {
     return `invalid option match type "${valueType}"`;
   }
 
@@ -149,7 +149,14 @@ function setSelectValue(selector, valueType, value) {
     const options = Array.from(this.options);
     let optionIndex = -1;
 
-    if (valueType === "number") {
+    if (valueType === "random") {
+      const availableOptions = options.filter(option => !isFormControlDisabled(option));
+      if (isFormControlDisabled(this) || availableOptions.length === 0) {
+        error = `no enabled options in select "${selector}"`;
+        return;
+      }
+      optionIndex = options.indexOf(availableOptions[Math.floor(Math.random() * availableOptions.length)]);
+    } else if (valueType === "number") {
       const numberText = String(value ?? "").trim();
       const optionNumber = Number(numberText);
       if (!/^[1-9]\d*$/.test(numberText) || !Number.isSafeInteger(optionNumber) || optionNumber > options.length) {
@@ -229,7 +236,7 @@ function setCheckboxValue(selector, value) {
 
 function setRadioValue(selector, valueType, value) {
   const matchType = valueType || "value";
-  if (!["value", "text", "number"].includes(matchType)) {
+  if (!["value", "text", "number", "random"].includes(matchType)) {
     return `invalid radio match type "${matchType}"`;
   }
 
@@ -251,7 +258,17 @@ function setRadioValue(selector, valueType, value) {
   const matches = [];
   const radios = [];
   targets.each(function() { radios.push(this); });
-  if (matchType === "number") {
+  if (matchType === "random") {
+    const group = getRadioGroup(selector, radios);
+    if (group.error) {
+      return group.error;
+    }
+    const availableRadios = group.radios.filter(radio => !isFormControlDisabled(radio));
+    if (availableRadios.length === 0) {
+      return `no enabled radios in group "${selector}"`;
+    }
+    matches.push(availableRadios[Math.floor(Math.random() * availableRadios.length)]);
+  } else if (matchType === "number") {
     const numberText = String(value ?? "").trim();
     const radioNumber = Number(numberText);
     if (!/^[1-9]\d*$/.test(numberText) || !Number.isSafeInteger(radioNumber) || radioNumber > radios.length) {
@@ -285,6 +302,46 @@ function setRadioValue(selector, valueType, value) {
   });
 
   return null;
+}
+
+function getRadioGroup(selector, matchedRadios) {
+  const first = matchedRadios[0];
+  if (!first.name) {
+    return { error: `selector "${selector}" does not identify a named radio group` };
+  }
+
+  const root = typeof first.getRootNode === "function" ? first.getRootNode() : document;
+  if (matchedRadios.some(radio =>
+    radio.name !== first.name ||
+    radio.form !== first.form ||
+    (typeof radio.getRootNode === "function" ? radio.getRootNode() : document) !== root
+  )) {
+    return { error: `selector "${selector}" matched radios from multiple groups` };
+  }
+
+  const rootRadios = root && typeof root.querySelectorAll === "function"
+    ? Array.from(root.querySelectorAll('input[type="radio"]'))
+    : matchedRadios;
+  const radios = rootRadios.filter(radio =>
+    radio instanceof HTMLInputElement &&
+    radio.type === "radio" &&
+    radio.name === first.name &&
+    radio.form === first.form &&
+    (typeof radio.getRootNode === "function" ? radio.getRootNode() : document) === root
+  );
+  return { radios: radios.length ? radios : matchedRadios };
+}
+
+function isFormControlDisabled(element) {
+  if (typeof element.matches === "function") {
+    return element.matches(":disabled");
+  }
+  if (element.disabled) {
+    return true;
+  }
+  return element.tagName === "OPTION" &&
+    element.parentElement?.tagName === "OPTGROUP" &&
+    element.parentElement.disabled === true;
 }
 
 function normalizeRadioText(value) {

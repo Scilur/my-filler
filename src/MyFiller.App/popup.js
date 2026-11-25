@@ -120,6 +120,7 @@ $(document).ready(async function() {
   });
 
   $("#fieldsContainer").on("change", ".field-value-type", function() {
+    updateFieldRandomState(this.closest(".frm-field"));
     refreshOpenFieldValueOptions(this.closest(".frm-field"));
   });
 
@@ -745,12 +746,14 @@ function readActionSetFromForm() {
     const fieldValue = $(this).find(".field-value").val();
 
     if (fieldType === "select") {
-      const valueType = $(this).find(".field-value-type").val() || "value";
+      const valueType = ["value", "text", "number", "random"].includes($(this).find(".field-value-type").val())
+        ? $(this).find(".field-value-type").val()
+        : "value";
       pageData.values.push({ type: fieldType, selector: fieldSelector, valueType, value: fieldValue });
     } else if (fieldType === "toggle") {
       pageData.values.push({ type: fieldType, selector: fieldSelector, value: fieldValue === "checked" });
     } else if (fieldType === "radio") {
-      const valueType = ["value", "text", "number"].includes($(this).find(".field-value-type").val())
+      const valueType = ["value", "text", "number", "random"].includes($(this).find(".field-value-type").val())
         ? $(this).find(".field-value-type").val()
         : "value";
       pageData.values.push({ type: fieldType, selector: fieldSelector, valueType, value: fieldValue });
@@ -792,16 +795,17 @@ async function addActionSetField(field) {
   }
 
   if (fieldType === "select") {
-    const valueType = ["value", "text", "number"].includes(field?.valueType) ? field.valueType : "value";
+    const valueType = ["value", "text", "number", "random"].includes(field?.valueType) ? field.valueType : "value";
     clone.querySelector(".field-value-type").value = valueType;
   } else if (fieldType === "radio") {
-    const valueType = ["value", "text", "number"].includes(field?.valueType) ? field.valueType : "value";
+    const valueType = ["value", "text", "number", "random"].includes(field?.valueType) ? field.valueType : "value";
     clone.querySelector(".field-value-type").value = valueType;
   } else if (fieldType === "toggle") {
     clone.querySelector(".field-value").value = field?.value === true ? "checked" : "unchecked";
   }
 
   fieldsContainer.appendChild(clone);
+  updateFieldRandomState(clone);
   updateActionSetFieldNumbers();
   if (clone.querySelector(".field-values-list")) {
     await refreshValuesListMenu(clone, field?.valuesListId);
@@ -818,6 +822,29 @@ function updateActionSetFieldNumbers() {
       orderLabel.setAttribute("aria-label", `Field ${fieldNumber}`);
     }
   });
+}
+
+function updateFieldRandomState(field) {
+  const valueType = field?.querySelector(".field-value-type")?.value;
+  if (!["select", "radio"].includes(field?.dataset.fieldType)) {
+    return;
+  }
+
+  const isRandom = valueType === "random";
+  const value = field.querySelector(".field-value");
+  const toggle = field.querySelector(".field-value-toggle");
+  if (value) {
+    value.disabled = isRandom;
+  }
+  if (toggle) {
+    toggle.hidden = isRandom;
+  }
+  if (isRandom) {
+    const valueControl = field.querySelector(".field-value-control");
+    if (valueControl?.classList.contains("is-open")) {
+      closeFieldValueOptions(valueControl);
+    }
+  }
 }
 
 async function toggleFieldSelectorOptions(selectorControl) {
