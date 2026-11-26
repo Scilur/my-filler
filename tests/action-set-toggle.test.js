@@ -7,7 +7,7 @@ const vm = require("node:vm");
 const appPath = path.join(__dirname, "..", "src", "MyFiller.App");
 class FakeHTMLInputElement {}
 
-function loadContentScript(targetsBySelector, executionOrder = [], invalidSelectors = [], scheduleTimeout = setTimeout, pageInputs = {}) {
+function loadContentScript(targetsBySelector, executionOrder = [], invalidSelectors = [], scheduleTimeout = setTimeout, pageInputs = {}, random = Math.random) {
   let messageListener;
   const context = {
     chrome: {
@@ -29,6 +29,7 @@ function loadContentScript(targetsBySelector, executionOrder = [], invalidSelect
         return String(value).replace(/[^a-zA-Z0-9_-]/g, character => `\\${character}`);
       }
     },
+    Math: Object.assign(Object.create(Math), { random }),
     setTimeout: scheduleTimeout,
     HTMLInputElement: FakeHTMLInputElement,
     Event,
@@ -271,6 +272,7 @@ test("field templates show an accessible icon for each supported type", () => {
 
   assert.equal((popupHtml.match(/class="field-value-control"/g) || []).length, 3);
   assert.equal((popupHtml.match(/class="field-value-toggle"/g) || []).length, 3);
+  assert.equal((popupHtml.match(/<option value="random">Random<\/option>/g) || []).length, 2);
   const textboxTemplateStart = popupHtml.indexOf('<div id="fieldTemplate" hidden>');
   const selectTemplateStart = popupHtml.indexOf('<div id="selectFieldTemplate" hidden>');
   const textboxTemplate = popupHtml.slice(textboxTemplateStart, selectTemplateStart);
@@ -307,6 +309,60 @@ test("field templates show an accessible icon for each supported type", () => {
   assert.match(fs.readFileSync(path.join(appPath, "style.css"), "utf8"), /\.pause-field-icon\s*\{\s*color:\s*#14532d;/);
 });
 
+test("random Select chooses an enabled option on every run and dispatches form events", () => {
+  const randomValues = [0, 0.99];
+  const disabledGroup = { tagName: "OPTGROUP", disabled: true };
+  const options = [
+    { value: "disabled", text: "Disabled", disabled: true },
+    { value: "first", text: "First" },
+    { value: "group-disabled", text: "Group disabled", parentElement: disabledGroup },
+    { value: "last", text: "Last" }
+  ];
+  const select = {
+    tagName: "SELECT",
+    options,
+    selectedIndex: -1,
+    events: [],
+    dispatchEvent(event) { this.events.push(event.type); }
+  };
+  const listener = loadContentScript({ "#country": [select] }, [], [], setTimeout, {}, () => randomValues.shift());
+  let response;
+  const run = () => listener({ action: "FILL_STORED_DATA_BEGIN", payload: {
+    values: [{ type: "select", selector: "#country", valueType: "random", value: "ignored" }]
+  } }, null, value => { response = value; });
+
+  run();
+  assert.equal(select.selectedIndex, 1);
+  assert.deepEqual(select.events, ["input", "change"]);
+  run();
+  assert.equal(select.selectedIndex, 3);
+  assert.deepEqual(select.events, ["input", "change", "input", "change"]);
+  assert.equal(response.status, "Success!");
+});
+
+test("random Select reports empty, disabled, and disabled-control choices", () => {
+  const empty = { tagName: "SELECT", options: [], selectedIndex: -1 };
+  const disabledOption = { value: "disabled", disabled: true };
+  const allDisabled = { tagName: "SELECT", options: [disabledOption], selectedIndex: -1 };
+  const disabledSelect = { tagName: "SELECT", options: [{ value: "available" }], disabled: true, selectedIndex: -1 };
+  const listener = loadContentScript({
+    "#empty": [empty],
+    "#disabled": [allDisabled],
+    "#disabled-select": [disabledSelect]
+  });
+  let response;
+  listener({ action: "FILL_STORED_DATA_BEGIN", payload: { values: [
+    { type: "select", selector: "#empty", valueType: "random" },
+    { type: "select", selector: "#disabled", valueType: "random" },
+    { type: "select", selector: "#disabled-select", valueType: "random" }
+  ] } }, null, value => { response = value; });
+
+  assert.equal(empty.selectedIndex, -1);
+  assert.equal(allDisabled.selectedIndex, -1);
+  assert.equal(disabledSelect.selectedIndex, -1);
+  assert.equal((response.status.match(/no enabled options/g) || []).length, 3);
+});
+
 test("selector suggestions include unique IDs and named radio groups only for the requested type", () => {
   const textInput = { id: "name" };
   const selectInput = { id: "country" };
@@ -324,6 +380,64 @@ test("selector suggestions include unique IDs and named radio groups only for th
     'input[type="checkbox"]': [checkbox],
     'input[type="radio"]': [radio1, radio2, radio3, unnamedRadio, emptyNameRadio],
     'button, a[href], input[type="button"], input[type="submit"], input[type="reset"]': [button]
+  });
+
+  test("random Radio chooses from its full form group and leaves same-name radios in other forms alone", () => {
+    const first = createRadio("first");
+    const selected = createRadio("selected");
+    const otherFormRadio = createRadio("other-form");
+    const form = {};
+    const otherForm = {};
+    const radios = [first, selected, otherFormRadio];
+    radios.forEach(radio => { radio.name = "contact"; });
+    first.form = form;
+    selected.form = form;
+    otherFormRadio.form = otherForm;
+    const root = {
+      querySelectorAll() { return radios; }
+    };
+    radios.forEach(radio => { radio.getRootNode = () => root; });
+    const listener = loadContentScript({ "#one-radio": [first] }, [], [], setTimeout, {}, () => 0.99);
+    let response;
+    listener({ action: "FILL_STORED_DATA_BEGIN", payload: {
+      values: [{ type: "radio", selector: "#one-radio", valueType: "random" }]
+    } }, null, value => { response = value; });
+
+    assert.deepEqual([first.checked, selected.checked, otherFormRadio.checked], [false, true, false]);
+    assert.deepEqual(selected.events, ["input", "change"]);
+    assert.equal(response.status, "Success!");
+  });
+
+  test("random Radio reports ambiguous, unnamed, and empty or disabled groups", () => {
+    const firstGroup = createRadio("first");
+    const secondGroup = createRadio("second");
+    firstGroup.name = "first";
+    secondGroup.name = "second";
+    const unnamed = createRadio("unnamed");
+    unnamed.name = "";
+    const disabled = createRadio("disabled");
+    disabled.name = "disabled";
+    disabled.disabled = true;
+    const noOptions = createRadio("disabled");
+    noOptions.name = "disabled";
+    noOptions.disabled = true;
+    const listener = loadContentScript({
+      "#ambiguous": [firstGroup, secondGroup],
+      "#unnamed": [unnamed],
+      "#disabled": [disabled, noOptions]
+    });
+    let response;
+    listener({ action: "FILL_STORED_DATA_BEGIN", payload: { values: [
+      { type: "radio", selector: "#ambiguous", valueType: "random" },
+      { type: "radio", selector: "#unnamed", valueType: "random" },
+      { type: "radio", selector: "#disabled", valueType: "random" }
+    ] } }, null, value => { response = value; });
+
+    assert.equal(response.status.match(/matched radios from multiple groups/)?.length, 1);
+    assert.equal(response.status.match(/does not identify a named radio group/)?.length, 1);
+    assert.equal(response.status.match(/no enabled radios in group/)?.length, 1);
+    assert.deepEqual([firstGroup.checked, secondGroup.checked, unnamed.checked, disabled.checked, noOptions.checked],
+      [false, false, false, false, false]);
   });
 
   for (const [inputType, expectedId] of [
@@ -1141,6 +1255,49 @@ test("mixed field types are filled in their stored ActionSet order", () => {
   assert.equal(response.status, "Success!");
 });
 
+test("random Radio and Select actions run in ActionSet order", () => {
+  const executionOrder = [];
+  const select = {
+    tagName: "SELECT",
+    options: [{ value: "random-choice" }],
+    selectedIndex: -1,
+    dispatchEvent(event) {
+      if (event.type === "input") executionOrder.push("select");
+    }
+  };
+  class Radio extends FakeHTMLInputElement {
+    constructor() {
+      super();
+      this.type = "radio";
+      this.name = "choice";
+      this.form = {};
+      this.checked = false;
+    }
+    dispatchEvent(event) {
+      if (event.type === "input") executionOrder.push("radio");
+    }
+  }
+  const radio = new Radio();
+  const textbox = { value: "" };
+  const listener = loadContentScript({
+    "#country": [select],
+    "#choice": [radio],
+    "#name": [textbox]
+  }, executionOrder);
+  let response;
+  listener({ action: "FILL_STORED_DATA_BEGIN", payload: { values: [
+    { type: "select", selector: "#country", valueType: "random" },
+    { type: "radio", selector: "#choice", valueType: "random" },
+    { type: "textbox", selector: "#name", value: "done" }
+  ] } }, null, value => { response = value; });
+
+  assert.deepEqual(executionOrder, ["select", "radio", "#name"]);
+  assert.equal(select.selectedIndex, 0);
+  assert.equal(radio.checked, true);
+  assert.equal(textbox.value, "done");
+  assert.equal(response.status, "Success!");
+});
+
 test("editing and saving ActionSet fields preserves all supported types and legacy fields", async () => {
   const { context, state } = createPopupContext();
   const savedActionSets = new Map();
@@ -1165,6 +1322,8 @@ test("editing and saving ActionSet fields preserves all supported types and lega
       { type: "radio", selector: "input[name='choice']", valueType: "text", value: "Selected option" },
       { type: "toggle", selector: "#archived", value: false },
       { type: "radio", selector: "#choice", value: "2" },
+      { type: "select", selector: "#random-country", valueType: "random", value: "" },
+      { type: "radio", selector: "#random-choice", valueType: "random", value: "" },
       { selector: "#legacy", value: "legacy value" }
     ]
   };
@@ -1181,6 +1340,9 @@ test("editing and saving ActionSet fields preserves all supported types and lega
   assert.equal(firstSaveValues[1].valuesListId, "source-list");
   assert.equal(state.fields[1].querySelector(".field-values-list").value, "source-list");
   assert.equal(firstSaveValues[1].value, "Toronto");
+  assert.equal(state.fields[9].querySelector(".field-value").disabled, true);
+  assert.equal(state.fields[9].querySelector(".field-value-toggle").hidden, true);
+  assert.equal(state.fields[10].querySelector(".field-value").disabled, true);
 
   state.fields = [];
   await context.DRE.ActionSetRepository.upsert(firstSave);
