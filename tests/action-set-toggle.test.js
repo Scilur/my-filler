@@ -93,10 +93,29 @@ function createPopupContext() {
       delete controls[".field-value"];
       controls[".field-duration"] = { value: "" };
     }
-    return {
+    const listeners = {};
+    const field = {
       dataset: { fieldType: type },
+      listeners,
+      classList: {
+        values: new Set(),
+        add(name) { this.values.add(name); },
+        remove(name) { this.values.delete(name); }
+      },
       querySelector(selector) {
         return controls[selector];
+      },
+      insertBefore(element) {
+        this.dragHandle = element;
+      },
+      addEventListener(type, listener) {
+        listeners[type] = listener;
+      },
+      getBoundingClientRect() {
+        return { top: 0, height: 20 };
+      },
+      get nextElementSibling() {
+        return state.fields[state.fields.indexOf(this) + 1] || null;
       },
       matches() {
         return false;
@@ -111,6 +130,7 @@ function createPopupContext() {
         };
       }
     };
+    return field;
   }
 
   const templateTypes = {
@@ -123,7 +143,19 @@ function createPopupContext() {
   };
   const document = {
     createElement(tagName) {
-      return { tagName, value: "", textContent: "" };
+      const listeners = {};
+      return {
+        tagName,
+        value: "",
+        textContent: "",
+        listeners,
+        setAttribute(name, value) {
+          this[name] = value;
+        },
+        addEventListener(type, listener) {
+          listeners[type] = listener;
+        }
+      };
     },
     querySelectorAll(selector) {
       return selector === ".field-values-list"
@@ -138,6 +170,14 @@ function createPopupContext() {
         return {
           appendChild(field) {
             state.fields.push(field);
+          },
+          insertBefore(field, reference) {
+            const currentIndex = state.fields.indexOf(field);
+            if (currentIndex !== -1) {
+              state.fields.splice(currentIndex, 1);
+            }
+            const referenceIndex = reference ? state.fields.indexOf(reference) : -1;
+            state.fields.splice(referenceIndex === -1 ? state.fields.length : referenceIndex, 0, field);
           }
         };
       }
@@ -282,11 +322,11 @@ test("field templates show an accessible icon for each supported type", () => {
   assert.match(textboxTemplate, /<input type="text" class="field-value[^"]*"[^>]*\/>/);
   const style = fs.readFileSync(path.join(appPath, "style.css"), "utf8");
   assert.match(style, /body\s*\{\s*width:\s*750px;/);
-  assert.match(style, /\.frm-field\[data-field-type="textbox"\] \.field-value\s*\{\s*grid-column:\s*5;/);
-  assert.match(style, /\.frm-field \.field-values-list\s*\{\s*grid-column:\s*4;/);
-  assert.match(style, /\.frm-field\.radio-field \.field-value\s*\{\s*grid-column:\s*5;/);
-  assert.match(style, /\.frm-field\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*max-content 18px minmax\(0, 1\.25fr\) 88px minmax\(0, 1fr\) 72px;/);
-  assert.match(style, /\.frm-field \.field-value-control\s*\{\s*grid-column:\s*5;/);
+  assert.match(style, /\.frm-field\[data-field-type="textbox"\] \.field-value\s*\{\s*grid-column:\s*6;/);
+  assert.match(style, /\.frm-field \.field-values-list\s*\{\s*grid-column:\s*5;/);
+  assert.match(style, /\.frm-field\.radio-field \.field-value\s*\{\s*grid-column:\s*6;/);
+  assert.match(style, /\.frm-field\s*\{\s*display:\s*grid;\s*grid-template-columns:\s*20px max-content 18px minmax\(0, 1\.25fr\) 88px minmax\(0, 1fr\) 72px;/);
+  assert.match(style, /\.frm-field \.field-value-control\s*\{\s*grid-column:\s*6;/);
   const radioTemplateStart = popupHtml.indexOf('<div id="radioFieldTemplate" hidden>');
   const clickTemplateStart = popupHtml.indexOf('<div id="clickFieldTemplate" hidden>');
   const radioTemplate = popupHtml.slice(radioTemplateStart, clickTemplateStart);
@@ -955,8 +995,9 @@ test("ActionSet field controls share a responsive aligned layout", () => {
   assert.match(style, /\.field-add-action-buttons\s*\{\s*grid-template-columns:\s*repeat\(2,\s*minmax\(0,\s*1fr\)\);/);
   assert.match(style, /@media\s*\(max-width:\s*620px\)\s*\{\s*\.field-add-buttons\s*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\);\s*\}\s*\.field-add-action-buttons\s*\{\s*justify-self:\s*end;\s*width:\s*min\(100%,\s*240px\);/);
   assert.match(style, /\.field-add-buttons \.button-custom-small\s*\{[^}]*width:\s*100%;[^}]*min-height:\s*24px;[^}]*height:\s*24px;[^}]*white-space:\s*normal;/);
-  assert.match(style, /\.frm-field\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:[^;]*72px;/);
-  assert.match(style, /\.frm-field \.btn-remove-field\s*\{[^}]*grid-column:\s*6;[^}]*width:\s*72px;/);
+  assert.match(style, /\.frm-field\s*\{[^}]*display:\s*grid;[^}]*grid-template-columns:\s*20px[^;]*72px;/);
+  assert.match(style, /\.field-drag-handle\s*\{[^}]*grid-column:\s*1;[^}]*cursor:\s*grab;/);
+  assert.match(style, /\.frm-field \.btn-remove-field\s*\{[^}]*grid-column:\s*7;[^}]*width:\s*72px;/);
   assert.match(style, /#fieldsContainer \.frm-field \.form-control:not\(:focus\),\s*#fieldsContainer \.frm-field \.form-select:not\(:focus\)\s*\{\s*border-color:\s*#9ca3aa;/);
   assert.match(style, /#chbxIsPinned\.form-check-input:not\(:checked\)\s*\{\s*border-color:\s*#9ca3aa;/);
   assert.match(style, /#txtSetName\.form-control:not\(:focus\),\s*#urlPathControl \.url-input-row \.form-control:not\(:focus\)\s*\{\s*border-color:\s*#9ca3aa;/);
@@ -1058,6 +1099,96 @@ test("ActionSet field numbers follow the current DOM order", async () => {
   context.updateActionSetFieldNumbers();
   assert.deepEqual(state.fields.map(field => field.querySelector(".field-order").textContent), ["1.", "2.", "3.", "4."]);
   assert.deepEqual(state.fields.map(field => field.querySelector(".field-order")["aria-label"]), ["Field 1", "Field 2", "Field 3", "Field 4"]);
+});
+
+test("dragging an ActionSet field saves and executes the new order", async () => {
+  const { context, state } = createPopupContext();
+  const actionSetStorage = {};
+  context.chrome = {
+    storage: {
+      local: {
+        async get(keys) {
+          return { [keys[0]]: actionSetStorage[keys[0]] };
+        },
+        async set(values) {
+          Object.assign(actionSetStorage, values);
+        }
+      }
+    }
+  };
+  context.DRE = context.DRE || {};
+  vm.runInNewContext(
+    fs.readFileSync(path.join(appPath, "modules", "action-set-repository.js"), "utf8"),
+    context
+  );
+  context.DRE.ValuesListRepository = {
+    async getAll() {
+      return [];
+    }
+  };
+  context.testTable = { setData() {} };
+  vm.runInNewContext("tableShowAll = testTable", context);
+
+  await context.addActionSetField({ type: "textbox", selector: "#name", value: "Ada" });
+  await context.addActionSetField({ type: "click", selector: "#submit" });
+  await context.addActionSetField({ type: "toggle", selector: "#enabled", value: true });
+
+  const textbox = state.fields[0];
+  const click = state.fields[1];
+  textbox.dragHandle.listeners.dragstart({
+    dataTransfer: { setData() {}, effectAllowed: "" }
+  });
+  click.listeners.drop({ preventDefault() {}, clientY: 15 });
+  textbox.dragHandle.listeners.dragend();
+  const toggle = state.fields[2];
+  toggle.dragHandle.listeners.dragstart({
+    dataTransfer: { setData() {}, effectAllowed: "" }
+  });
+  click.listeners.drop({ preventDefault() {}, clientY: 5 });
+  toggle.dragHandle.listeners.dragend();
+  assert.equal(textbox.dragHandle.draggable, true);
+  assert.deepEqual(state.fields.map(field => field.dataset.fieldType), ["toggle", "click", "textbox"]);
+  assert.deepEqual(
+    state.fields.map(field => field.querySelector(".field-order").textContent),
+    ["1.", "2.", "3."]
+  );
+
+  await context.saveActionSet();
+  const savedActionSet = await context.DRE.ActionSetRepository.findById("new-id");
+  const savedValues = JSON.parse(JSON.stringify(savedActionSet.values));
+  assert.deepEqual(savedValues, [
+    { type: "toggle", selector: "#enabled", value: true },
+    { type: "click", selector: "#submit" },
+    { type: "textbox", selector: "#name", value: "Ada" },
+  ]);
+
+  const executionOrder = [];
+  class Checkbox extends FakeHTMLInputElement {
+    constructor() {
+      super();
+      this.type = "checkbox";
+      this.events = [];
+    }
+    dispatchEvent(event) {
+      this.events.push(event.type);
+      if (this.events.length === 1) {
+        executionOrder.push("#enabled");
+      }
+    }
+  }
+  const listener = loadContentScript({
+    "#submit": [{ click() { executionOrder.push("click"); } }],
+    "#name": [{ value: "" }],
+    "#enabled": [new Checkbox()]
+  }, executionOrder);
+  let response;
+  listener({
+    action: "FILL_STORED_DATA_BEGIN",
+    payload: { values: savedValues }
+  }, null, value => { response = value; });
+
+  assert.deepEqual(executionOrder, ["#enabled", "click", "#name"]);
+  assert.equal(response.status, "Success!");
 });
 
 test("checkbox toggle applies the stored boolean state and dispatches form events", () => {

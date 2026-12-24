@@ -7,6 +7,7 @@ let tableListValues = null;
 let valuesListDraft = null;
 let editingListValueId = null;
 let managementMode = null;
+let draggedActionSetField = null;
 
 
 
@@ -838,6 +839,49 @@ async function addActionSetField(field) {
   }
 
   const clone = template.firstElementChild.cloneNode(true);
+  const dragHandle = document.createElement("button");
+  dragHandle.type = "button";
+  dragHandle.className = "field-drag-handle";
+  dragHandle.draggable = true;
+  dragHandle.title = "Drag to reorder";
+  dragHandle.setAttribute("aria-label", "Drag to reorder field");
+  dragHandle.innerHTML = '<i class="bi bi-grip-vertical" aria-hidden="true"></i>';
+  clone.insertBefore(dragHandle, clone.querySelector(".field-order"));
+  dragHandle.addEventListener("dragstart", event => {
+    draggedActionSetField = clone;
+    clone.classList.add("is-dragging");
+    if (event.dataTransfer) {
+      event.dataTransfer.effectAllowed = "move";
+      event.dataTransfer.setData("text/plain", "");
+    }
+  });
+  dragHandle.addEventListener("dragend", () => {
+    clone.classList.remove("is-dragging");
+    draggedActionSetField = null;
+  });
+  clone.addEventListener("dragover", event => {
+    if (!draggedActionSetField || draggedActionSetField === clone) {
+      return;
+    }
+    event.preventDefault();
+    if (event.dataTransfer) {
+      event.dataTransfer.dropEffect = "move";
+    }
+  });
+  clone.addEventListener("drop", event => {
+    event.preventDefault();
+    if (!draggedActionSetField || draggedActionSetField === clone) {
+      return;
+    }
+    const rect = clone.getBoundingClientRect();
+    const insertAfter = event.clientY >= rect.top + rect.height / 2;
+    const reference = insertAfter ? clone.nextElementSibling : clone;
+    if (reference !== draggedActionSetField) {
+      fieldsContainer.insertBefore(draggedActionSetField, reference);
+      updateActionSetFieldNumbers();
+    }
+  });
+
   const selectorControl = clone.querySelector(".field-selector");
   if (selectorControl) {
     selectorControl.value = field?.selector ?? "";

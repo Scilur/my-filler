@@ -125,7 +125,7 @@ button.button-custom-small {
 
 .frm-field {
     display: grid;
-    grid-template-columns: max-content 18px minmax(0, 1.25fr) 88px minmax(0, 1fr) 72px;
+    grid-template-columns: 20px max-content 18px minmax(0, 1.25fr) 88px minmax(0, 1fr) 72px;
     align-items: center;
     gap: 6px;
     width: 100%;
@@ -134,11 +134,40 @@ button.button-custom-small {
     padding-bottom: 10px;
 }
 .frm-field .field-order {
+    grid-column: 2;
+}
+.field-drag-handle {
     grid-column: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 20px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    border-radius: 3px;
+    background: transparent;
+    color: #6c757d;
+    cursor: grab;
+    touch-action: none;
+}
+.field-drag-handle:active {
+    cursor: grabbing;
+}
+.field-drag-handle:hover {
+    background: #e9ecef;
+    color: #212529;
+}
+.field-drag-handle:focus-visible {
+    outline: 2px solid #0d6efd;
+    outline-offset: 1px;
+}
+.frm-field.is-dragging {
+    opacity: 0.5;
 }
 .field-type-icon {
     display: inline-flex;
-    grid-column: 2;
+    grid-column: 3;
     align-items: center;
     justify-content: center;
     color: #555;
@@ -164,7 +193,7 @@ button.button-custom-small {
 }
 
 .frm-field .field-selector-control {
-    grid-column: 3;
+    grid-column: 4;
     position: relative;
     min-width: 0;
     width: 100%;
@@ -239,52 +268,52 @@ button.button-custom-small {
 }
 
 .frm-field .field-value-type {
-    grid-column: 4;
+    grid-column: 5;
     min-width: 0;
 }
 
 .frm-field .field-value-control {
-    grid-column: 5;
+    grid-column: 6;
     position: relative;
     min-width: 0;
     width: 100%;
 }
 
 .frm-field .field-value {
-    grid-column: 4 / 6;
+    grid-column: 5 / 7;
     min-width: 0;
     width: 100%;
 }
 
 .frm-field[data-field-type="textbox"] .field-value {
-    grid-column: 5;
+    grid-column: 6;
 }
 
 .frm-field .field-values-list {
-    grid-column: 4;
+    grid-column: 5;
     min-width: 0;
 }
 
 .frm-field[data-field-type="textbox"] .field-value-control {
-    grid-column: 5;
+    grid-column: 6;
 }
 
 .frm-field[data-field-type="textbox"] .textbox-value-source {
-    grid-column: 4 / 6;
+    grid-column: 5 / 7;
 }
 
 .frm-field[data-field-type="textbox"] .field-values-list {
-    grid-column: 3 / 5;
+    grid-column: 4 / 6;
     grid-row: 2;
 }
 
 .frm-field[data-field-type="textbox"] .field-value-control {
-    grid-column: 5;
+    grid-column: 6;
     grid-row: 2;
 }
 
 .frm-field[data-field-type="textbox"] .textbox-range {
-    grid-column: 3 / 6;
+    grid-column: 4 / 7;
     grid-row: 2;
     display: flex;
     gap: 6px;
@@ -295,7 +324,7 @@ button.button-custom-small {
 }
 
 .frm-field.radio-field .field-value {
-    grid-column: 5;
+    grid-column: 6;
 }
 
 .field-value-control .field-value {
@@ -348,11 +377,11 @@ button.button-custom-small {
 
 .frm-field.click-field .field-selector-control,
 .frm-field .field-duration {
-    grid-column: 3 / 6;
+    grid-column: 4 / 7;
 }
 
 .frm-field .btn-remove-field {
-    grid-column: 6;
+    grid-column: 7;
     width: 72px;
     margin: 0;
     padding: 0;
