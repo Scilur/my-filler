@@ -1,5 +1,15 @@
 # my-filler
 
+## Running an ActionSet
+
+The extension requests focus for each target immediately before setting its
+value or clicking it.
+The browser handles scrolling and focus transitions; the last target is not
+blurred automatically. Controls that cannot receive focus (for example,
+disabled or hidden controls) retain their existing action behavior. Focus
+events depend on browser focus, including while the extension popup is open.
+ActionSets continue to run in the top-level page, not embedded frames.
+
 ## Export Chrome bookmarks
 
 Select **Get All Bookmarks** next to **Demo** to download `chrome-bookmarks.json`.

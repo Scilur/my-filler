@@ -47,9 +47,9 @@ function loadContentScript(targetsBySelector, executionOrder = [], invalidSelect
           targets.forEach(target => callback.call(target));
         },
         val(value) {
-          targets.forEach(target => {
+          targets.forEach((target, index) => {
             executionOrder.push(selector);
-            target.value = value;
+            target.value = typeof value === "function" ? value.call(target, index, target.value) : value;
           });
         }
       };
@@ -1230,6 +1230,77 @@ test("legacy untyped values still fill text controls", () => {
   assert.equal(response.status, "Success!");
 });
 
+test("ActionSet focuses each actual target before acting, including multiple matches and the selected radio", async () => {
+  const events = [];
+  let active;
+  function addFocus(element, name) {
+    element.focus = () => {
+      if (active === element) return;
+      if (active) events.push(`${active.name}:blur`);
+      active = element;
+      events.push(`${name}:focus`);
+    };
+    element.name = name;
+    return element;
+  }
+  function textbox(name) {
+    let value = "";
+    return addFocus({
+      get value() { return value; },
+      set value(next) { events.push(`${name}:value`); value = next; }
+    }, name);
+  }
+  class Input extends FakeHTMLInputElement {
+    constructor(type, name, value) {
+      super();
+      this.type = type;
+      this.value = value;
+      this._checked = false;
+      addFocus(this, name);
+    }
+    set checked(value) { events.push(`${this.name}:checked`); this._checked = value; }
+    get checked() { return this._checked; }
+    dispatchEvent(event) { events.push(`${this.name}:${event.type}`); }
+  }
+  const first = textbox("first");
+  const second = textbox("second");
+  const select = addFocus({
+    tagName: "SELECT",
+    options: [{ value: "x" }],
+    set selectedIndex(value) { events.push(`select:value:${value}`); },
+    dispatchEvent(event) { events.push(`select:${event.type}`); }
+  }, "select");
+  const toggle = new Input("checkbox", "toggle");
+  const radio1 = new Input("radio", "radio1", "one");
+  const radio2 = new Input("radio", "radio2", "two");
+  const button = addFocus({ click() { events.push("button:click"); } }, "button");
+  const listener = loadContentScript({
+    ".text": [first, second], "#select": [select], "#toggle": [toggle],
+    ".radio": [radio1, radio2], "#button": [button]
+  });
+  const response = await new Promise(resolve => listener({
+    action: "FILL_STORED_DATA_BEGIN",
+    payload: { values: [
+      { type: "textbox", selector: ".text", value: "hello" },
+      { type: "select", selector: "#select", valueType: "value", value: "x" },
+      { type: "toggle", selector: "#toggle", value: true },
+      { type: "pause", duration: "0" },
+      { type: "radio", selector: ".radio", valueType: "value", value: "two" },
+      { type: "click", selector: "#button" },
+      { type: "click", selector: "#button" }
+    ] }
+  }, null, resolve));
+
+  assert.equal(response.status, "Success!");
+  assert.deepEqual(events, [
+    "first:focus", "first:value", "first:blur", "second:focus", "second:value",
+    "second:blur", "select:focus", "select:value:0", "select:input", "select:change",
+    "select:blur", "toggle:focus", "toggle:checked", "toggle:input", "toggle:change",
+    "toggle:blur", "radio2:focus", "radio2:checked", "radio2:input", "radio2:change",
+    "radio2:blur", "button:focus", "button:click", "button:click"
+  ]);
+});
+
 test("select fields retain their existing value matching and form events", () => {
   const select = {
     tagName: "SELECT",
@@ -1388,10 +1459,12 @@ test("mixed field types are filled in their stored ActionSet order", () => {
 
 test("random Radio and Select actions run in ActionSet order", () => {
   const executionOrder = [];
+  const focused = [];
   const select = {
     tagName: "SELECT",
     options: [{ value: "random-choice" }],
     selectedIndex: -1,
+    focus() { focused.push("select"); },
     dispatchEvent(event) {
       if (event.type === "input") executionOrder.push("select");
     }
@@ -1409,6 +1482,7 @@ test("random Radio and Select actions run in ActionSet order", () => {
     }
   }
   const radio = new Radio();
+  radio.focus = () => focused.push("radio");
   const textbox = { value: "" };
   const listener = loadContentScript({
     "#country": [select],
@@ -1423,6 +1497,7 @@ test("random Radio and Select actions run in ActionSet order", () => {
   ] } }, null, value => { response = value; });
 
   assert.deepEqual(executionOrder, ["select", "radio", "#name"]);
+  assert.deepEqual(focused, ["select", "radio"]);
   assert.equal(select.selectedIndex, 0);
   assert.equal(radio.checked, true);
   assert.equal(textbox.value, "done");

@@ -109,7 +109,7 @@ function executeStoredValues(values, startIndex = 0, errorGroups = {
           try {
             const targets = $(selector);
             if (!targets.length) throw new Error("no matching element");
-            targets.val(result.value);
+            setTextboxValue(targets, result.value);
           } catch (error) {
             errorGroups["textbox value"].push(`"${selector}": ${error.message}`);
           }
@@ -117,7 +117,7 @@ function executeStoredValues(values, startIndex = 0, errorGroups = {
         return executeStoredValues(values, index + 1, errorGroups);
       });
     } else {
-      $(selector).val(value);
+      setTextboxValue($(selector), value);
     }
 
     async function resolveTextboxValue(source) {
@@ -155,6 +155,19 @@ function executeStoredValues(values, startIndex = 0, errorGroups = {
   const allErrors = groupsWithErrors.flatMap(([, errors]) => errors);
   const errorType = groupsWithErrors.length > 1 ? "field values" : groupsWithErrors[0][0];
   return { status: `Unable to set ${errorType}: ${allErrors.join("; ")}` };
+}
+
+function focusActionTarget(element) {
+  if (typeof element.focus === "function") {
+    element.focus();
+  }
+}
+
+function setTextboxValue(targets, value) {
+  targets.val(function() {
+    focusActionTarget(this);
+    return value;
+  });
 }
 
 function parsePauseDuration(value) {
@@ -213,6 +226,7 @@ function setSelectValue(selector, valueType, value) {
       return;
     }
 
+    focusActionTarget(this);
     this.selectedIndex = optionIndex;
     dispatchFormChangeEvents(this);
   });
@@ -242,6 +256,7 @@ function clickElements(selector) {
       error = `element matched by "${selector}" cannot be clicked`;
       return;
     }
+    focusActionTarget(this);
     this.click();
   });
 
@@ -265,6 +280,7 @@ function setCheckboxValue(selector, value) {
       return;
     }
 
+    focusActionTarget(this);
     this.checked = value;
     dispatchFormChangeEvents(this);
   });
@@ -335,6 +351,7 @@ function setRadioValue(selector, valueType, value) {
   }
 
   matches.forEach(radio => {
+    focusActionTarget(radio);
     radio.checked = true;
     dispatchFormChangeEvents(radio);
   });

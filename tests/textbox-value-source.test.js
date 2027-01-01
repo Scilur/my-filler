@@ -50,10 +50,11 @@ test("invalid ranges and excessively large choice counts are rejected", () => {
   }
 });
 
-function loadRuntime(storage, randomValues) {
+function loadRuntime(storage, randomValues, onFocus = () => {}) {
   let listener;
   const order = [];
   const targets = {};
+  const elements = {};
   const math = Object.create(Math);
   math.random = () => randomValues.shift() ?? 0;
   const context = {
@@ -64,9 +65,15 @@ function loadRuntime(storage, randomValues) {
       runtime: { onMessage: { addListener(callback) { listener = callback; } } }
     },
     $(selector) {
+      const element = elements[selector] || (elements[selector] = { focus() { onFocus(selector); } });
       return {
         length: selector === "#missing" ? 0 : 1,
-        val(value) { order.push([selector, value]); targets[selector] = value; }
+        val(value) {
+          if (selector === "#missing") return;
+          const resolved = typeof value === "function" ? value.call(element, 0, targets[selector]) : value;
+          order.push([selector, resolved]);
+          targets[selector] = resolved;
+        }
       };
     }
   };
@@ -94,6 +101,23 @@ test("random lists are read and selected at each action, including after pauses"
   assert.equal(reads, 2);
   await runtime.run([{ selector: "#one", valueSource: { type: "random-list", listId: "list" } }]);
   assert.equal(reads, 3);
+});
+
+test("dynamic textbox values focus their target after resolution and before assignment", async () => {
+  const events = [];
+  const runtime = loadRuntime(async () => {
+    events.push("resolve");
+    return { "VALUES-LISTS": [{ id: "list", values: ["chosen"] }] };
+  }, [0], selector => {
+    assert.equal(runtime.targets[selector], undefined);
+    events.push(`focus:${selector}`);
+  });
+  const response = await runtime.run([
+    { selector: "#dynamic", valueSource: { type: "random-list", listId: "list" } }
+  ]);
+  assert.equal(response.status, "Success!");
+  assert.deepEqual(events, ["resolve", "focus:#dynamic"]);
+  assert.deepEqual(runtime.order, [["#dynamic", "chosen"]]);
 });
 
 test("missing, empty, invalid lists and storage failures are reported without stopping later actions", async () => {
